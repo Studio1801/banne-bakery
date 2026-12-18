@@ -45,12 +45,14 @@ h3 { font-size: 1.3rem; }
 .nav nav, .button-row { display: flex; align-items: center; gap: clamp(.7rem, 2.9vw, 2.6rem); }
 .nav nav > a:not(.button) { display: grid; place-items: center; min-height: 44px; text-decoration: none; }
 .nav nav a[aria-current="page"]:not(.button), .nav nav a:hover:not(.button) { text-decoration: underline; }
-.button, .secondary { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: .85rem; padding: .64rem 1.05rem;
-  background: var(--brick); color: var(--white); border: 1px solid var(--brick); text-decoration: none; font-weight: 700; line-height: 1.2; }
+.button, .secondary { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; padding: .55rem 1.2rem;
+  background: var(--brick); color: var(--white); border: 1px solid var(--brick); text-decoration: none; font-weight: 500; font-size: .92rem; letter-spacing: .01em; line-height: 1.2; }
+.button span[aria-hidden] { font-size: .85em; opacity: .75; transition: transform .2s ease; }
+.button:hover span[aria-hidden] { transform: translate(2px, -2px); }
 .button:hover, .button:focus-visible { background: #173f5a; border-color: #173f5a; }
 .button:disabled, .secondary:disabled, .link-button:disabled { opacity: .48; cursor: default; }
 .button:disabled:hover { background: var(--brick); border-color: var(--brick); }
-.nav-order { padding: .53rem .85rem; min-height: 44px; }
+.nav-order { padding: .5rem 1rem; min-height: 40px; }
 .cart-count { display: grid; place-content: center; font-size: .76rem; min-width: 1.5em; min-height: 1.5em; background: var(--white); color: var(--brick); }
 .draft-banner { display: flex; justify-content: center; gap: 1.25rem; padding: .45rem .8rem; background: var(--brick); color: var(--white); }
 .draft-banner a:focus-visible { outline-color: var(--white); }
