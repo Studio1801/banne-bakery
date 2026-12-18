@@ -309,7 +309,10 @@ function home() {
     '<div class="hero-bar"><span></span>' +
     '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
     reelSection() + splitSection() +
-    '<div class="home-visit-wrap"><section class="page-width home-visit"><h2>' + esc(content.visitTitle) + '</h2><p>' + address + '</p>' + phone +
+    '<div class="home-visit-wrap"><section class="page-width home-visit"><h2>' + esc(content.visitTitle) + '</h2>' +
+    '<dl class="visit-facts"><div><dt>Address</dt><dd>' + address + '</dd></div>' +
+    '<div><dt>Open</dt><dd>' + esc(hoursSummary()).replace(' · ', '<br>') + '</dd></div>' +
+    '<div><dt>Call</dt><dd>' + phone + '</dd></div></dl>' +
     '<a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></section></div>';
 }
 

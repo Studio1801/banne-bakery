@@ -88,8 +88,17 @@ h3 { font-size: 1.3rem; }
 .home-visit-wrap { background: var(--white); color: #1f1f1d; }
 .home-visit { display: flex; flex-direction: column; align-items: center; text-align: center; padding-block: clamp(3rem, 6vw, 5rem) clamp(3.5rem, 7vw, 6rem); }
 .home-visit h2 { font-size: clamp(1.8rem, 3.4vw, 2.8rem); }
-.home-visit p { margin-top: .9rem; line-height: 1.55; }
-.home-visit .button { margin-top: 1.8rem; }
+.home-visit .button { margin-top: 2.2rem; }
+.visit-facts { display: grid; grid-template-columns: repeat(3, auto); margin: 2rem 0 0; border-block: 1px solid var(--rule); }
+.visit-facts > div { padding: 1.2rem 2.2rem; }
+.visit-facts > div + div { border-left: 1px solid var(--rule); }
+.visit-facts dt { font-size: .85rem; color: var(--muted); }
+.visit-facts dd { margin: .35rem 0 0; line-height: 1.5; white-space: nowrap; }
+@media (max-width: 640px) {
+  .visit-facts { grid-template-columns: minmax(0, 18rem); }
+  .visit-facts > div { padding-inline: 1rem; }
+  .visit-facts > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+}
 .site-footer { background: var(--teal); padding-block: 2rem max(1rem, env(safe-area-inset-bottom, 0px)); }
 .footer-top, .footer-end { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.1rem 2.5rem; }
 .footer-logo { align-self: center; }
