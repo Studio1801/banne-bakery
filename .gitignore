@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+.banne-data/
+.vercel/
+dist/
+node_modules/
