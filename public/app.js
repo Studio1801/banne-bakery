@@ -305,8 +305,8 @@ function home() {
     '<button type="button" class="hero-pause" data-hero-pause aria-pressed="' + heroPaused + '">' + (heroPaused ? 'Play' : 'Pause') + '</button></div>' +
     '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
     reelSection() +
-    '<section class="page-width home-visit"><div><h2>' + esc(content.visitTitle) + '</h2><p>' + address + '</p>' + phone +
-    '</div><a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></section>';
+    '<div class="home-visit-wrap"><section class="page-width home-visit"><div><h2>' + esc(content.visitTitle) + '</h2><p>' + address + '</p>' + phone +
+    '</div><a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></section></div>';
 }
 
 function stepPhoto(direction) {

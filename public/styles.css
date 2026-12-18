@@ -85,6 +85,7 @@ h3 { font-size: 1.3rem; }
 .feature p:not(.location) { max-width: 34ch; margin-block: 1.05rem; }
 .feature a { font-weight: 700; }
 .feature a:focus-visible { outline-color: var(--white); }
+.home-visit-wrap { background: #ece7da; color: #1f1f1d; }
 .home-visit { display: flex; justify-content: space-between; align-items: end; gap: 1rem 2rem; padding-block: clamp(3rem, 7vw, 7rem); }
 .home-visit p { margin-top: 1.2rem; }
 .home-visit .button { flex-shrink: 0; }
@@ -285,7 +286,7 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 }
 
 /* Videos: five clips side by side, nothing around them. */
-.reels { padding: clamp(3rem, 7vw, 6rem) var(--gutter); background: #ece7da; color: #1f1f1d; }
+.reels { padding: clamp(3rem, 7vw, 6rem) var(--gutter) clamp(1.5rem, 3vw, 2.5rem); background: #ece7da; color: #1f1f1d; }
 .reels-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; max-width: 1430px; margin: 0 auto clamp(1.2rem, 2.5vw, 2rem); }
 .reels-head h2 { color: inherit; font-size: clamp(1.3rem, 2vw, 1.8rem); }
 .reels-head a { color: inherit; font-size: .95rem; text-underline-offset: .3em; }
