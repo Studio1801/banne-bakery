@@ -2,21 +2,25 @@ import { groups, seed, shop } from './seed.js';
 import { dateLabel, dayNames, localClock, money, pickupDates, slotsFor, timeLabel, weekdays } from './rules.js';
 import { mountOwner } from './owner.js';
 
-const title = 'B’anne Bakery';
-const params = new URLSearchParams(location.search);
-const portable = Boolean(window.banneDemoRequest);
-const allowedPages = ['home', 'menu', 'order', 'visit', 'owner', '404'];
-const requestedPage = portable ? params.get('page') || 'home' : document.body.dataset.page;
-const page = allowedPages.includes(requestedPage) ? requestedPage : '404';
-const draft = params.get('draft') === '1' && page !== 'owner';
-const main = document.querySelector('#main');
+const browser = typeof window !== 'undefined';
+const portable = browser && Boolean(window.banneDemoRequest);
+const pages = { home: 'B’anne Bakery | Japantown, San Jose', menu: 'Menu | B’anne Bakery',
+  order: 'Pickup Order | B’anne Bakery', visit: 'Visit | B’anne Bakery', owner: 'Owner | B’anne Bakery',
+  '404': 'Page not found | B’anne Bakery' };
+const publicPaths = new Map([['/', 'home'], ['/menu', 'menu'], ['/order', 'order'], ['/visit', 'visit']]);
+let params = new URLSearchParams(browser ? location.search : '');
+let page = browser ? (portable ? params.get('page') || 'home' : document.body.dataset.page) : 'home';
+if (!Object.hasOwn(pages, page)) page = '404';
+const draft = browser && params.get('draft') === '1' && page !== 'owner';
+const main = browser ? document.querySelector('#main') : null;
 const arrow = '<span aria-hidden="true">↗</span>';
 let content = seed;
-let mode = 'offline';
+let mode = 'pending';
 let activePhoto = 0;
-let draftError = '';
-let token = newToken();
-let cart = readCart();
+let wantedPhoto = 0;
+let photoRevision = 0;
+let token = browser ? newToken() : '';
+const cart = browser ? readCart() : new Map();
 
 function newToken() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -70,8 +74,8 @@ const orderLink = (label = 'Order pickup') => '<a class="button" href="' + url('
 const phone = '<a href="tel:' + shop.tel + '">' + shop.phone + '</a>';
 const address = esc(shop.street) + '<br>' + esc(shop.city);
 
-function nav() {
-  document.querySelector('#header').innerHTML = (draft ? '<div class="draft-banner">Owner draft <a href="' + url('/owner') + '">Back to editor ' + arrow + '</a></div>' : '') +
+function headerMarkup() {
+  return (draft ? '<div class="draft-banner">Owner draft <a href="' + url('/owner') + '">Back to editor ' + arrow + '</a></div>' : '') +
     '<header class="masthead"><div class="page-width nav"><a class="brand" href="' + url('/') + '">' + logo +
     '</a><nav aria-label="Main navigation">' +
     [['menu', 'Menu'], ['visit', 'Visit']].map(([id, label]) =>
@@ -80,8 +84,8 @@ function nav() {
     'Order<span class="cart-count"' + (count() ? '' : ' hidden') + '>' + count() + '</span></a></nav></div></header>';
 }
 
-function footer() {
-  document.querySelector('#footer').innerHTML = '<footer class="site-footer"><div class="page-width footer-top">' +
+function footerMarkup() {
+  return '<footer class="site-footer"><div class="page-width footer-top">' +
     '<a href="' + url('/') + '" class="footer-logo">' + logo + '</a><p>' + address + '</p><p>' + esc(hoursSummary()) + '<br>' + phone +
     '</p><a href="' + shop.instagram + '">Instagram ' + arrow + '</a></div><div class="page-width footer-end">' +
     '<span>© B’anne Bakery</span><div><a href="' + shop.privacy + '">Privacy</a> <a href="' + shop.terms +
@@ -135,40 +139,95 @@ function menuIndex() {
   }).join('') + '</div>';
 }
 
-function renderHeroImage() {
-  const stage = main.querySelector('#hero-image');
-  if (!stage) return;
-  const positions = [activePhoto, (activePhoto + 1) % content.photos.length];
-  const photos = positions.map((index) => content.photos[index]);
-  const labels = ['#hero-caption', '#companion-caption'];
-  [stage, main.querySelector('#hero-companion')].forEach((well, index) => {
-    const photo = photos[index];
-    const product = content.items.find(({ id }) => id === caseItems[photo.src]);
-    well.classList.toggle('is-cutout', photo.src.startsWith('/assets/case-'));
-    well.innerHTML = image(photo, 'width="720" height="520" ' + (index === 0 ? 'fetchpriority="high" ' : '') + 'draggable="false"');
-    well.parentElement.hidden = index === 1 && content.photos.length === 1;
-    const price = product?.soldOut ? 'Sold out' : product ? money(product.cents) : '';
-    main.querySelector(labels[index]).innerHTML =
-      '<span>' + esc(product?.name || photo.alt) + '</span>' + (price ? '<span>' + esc(price) + '</span>' : '');
+function heroFrame(index) {
+  const photo = content.photos[(activePhoto + index) % content.photos.length];
+  const product = content.items.find(({ id }) => id === caseItems[photo.src]);
+  const price = product?.soldOut ? 'Sold out' : product ? money(product.cents) : '';
+  return {
+    photo,
+    cutout: photo.src.startsWith('/assets/case-'),
+    caption: '<span>' + esc(product?.name || photo.alt) + '</span>' + (price ? '<span>' + esc(price) + '</span>' : '')
+  };
+}
+
+function heroFigure(index) {
+  const { photo, cutout, caption } = heroFrame(index);
+  return '<figure class="hero-figure ' + (index ? 'hero-secondary' : 'hero-primary') + '"' +
+    (index && content.photos.length === 1 ? ' hidden' : '') + '><div class="hero-image' +
+    (cutout ? ' is-cutout' : '') + '" id="' + (index ? 'hero-companion' : 'hero-image') + '">' +
+    image(photo, 'width="720" height="520" ' + (index ? '' : 'fetchpriority="high" ') + 'draggable="false" data-hero-photo') +
+    '</div><figcaption class="hero-caption" id="' + (index ? 'companion-caption"' : 'hero-caption" aria-live="polite"') +
+    '>' + caption + '</figcaption></figure>';
+}
+
+const photoCache = new Map();
+
+function decodePhoto(src) {
+  if (!photoCache.has(src)) {
+    const picture = new Image();
+    picture.src = src;
+    photoCache.set(src, picture.decode().then(() => true, () => {
+      photoCache.delete(src);
+      return false;
+    }));
+  }
+  return photoCache.get(src);
+}
+
+async function showPhoto(index) {
+  wantedPhoto = index;
+  const revision = ++photoRevision;
+  const source = content.photos;
+  const pictures = [source[index], source[(index + 1) % source.length]];
+  const ready = await Promise.all(pictures.map(({ src }) => decodePhoto(asset(src))));
+  if (revision !== photoRevision || page !== 'home' || content.photos !== source) return;
+  if (!ready.every(Boolean)) {
+    wantedPhoto = activePhoto;
+    document.querySelector('#announcement').textContent = 'This photo is unavailable.';
+    return;
+  }
+  activePhoto = index;
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  main.querySelectorAll('.hero-figure').forEach((figure, index) => {
+    const well = figure.querySelector('.hero-image');
+    const previous = well.querySelector('[data-hero-photo]');
+    const { photo, cutout, caption } = heroFrame(index);
+    const next = previous.cloneNode();
+    next.src = asset(photo.src);
+    next.alt = photo.alt;
+    next.removeAttribute('fetchpriority');
+    if (motion) {
+      well.querySelector('.hero-ghost')?.remove();
+      const ghost = previous.cloneNode();
+      ghost.removeAttribute('data-hero-photo');
+      ghost.className = 'hero-ghost' + (well.classList.contains('is-cutout') ? ' was-cutout' : '');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.alt = '';
+      well.append(ghost);
+      const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 185, easing: 'cubic-bezier(.2,.7,.2,1)'
+      });
+      fade.onfinish = () => ghost.remove();
+      next.animate([{ opacity: .65 }, { opacity: 1 }], { duration: 185, easing: 'ease-out' });
+    }
+    previous.replaceWith(next);
+    well.classList.toggle('is-cutout', cutout);
+    figure.querySelector('figcaption').innerHTML = caption;
   });
-  main.querySelector('.hero-stage').classList.toggle('is-single', content.photos.length === 1);
-  main.querySelectorAll('[data-slide]').forEach((button) =>
-    button.setAttribute('aria-pressed', String(Number(button.dataset.slide) === activePhoto)));
+  const controls = main.querySelectorAll('[data-slide]');
+  controls.forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.slide) === activePhoto)));
 }
 
 function home() {
   return '<section class="home-hero" aria-label="B’anne Bakery in Japantown"><div class="page-width hero-inner">' +
-    '<div class="hero-stage"><div class="hero-heading"><p class="location">224 Jackson Street · San Jose</p>' +
+    '<div class="hero-stage' + (content.photos.length === 1 ? ' is-single' : '') + '"><div class="hero-heading"><p class="location">224 Jackson Street · San Jose</p>' +
     '<div class="hero-wordmark">' + logo + '</div><h1>' +
     esc(content.title).replaceAll('\n', ' ') + '</h1><p class="hero-intro">' + esc(content.intro) + '</p>' + orderLink() + '</div>' +
-    '<figure class="hero-figure hero-primary"><div class="hero-image" id="hero-image"></div>' +
-    '<figcaption id="hero-caption" class="hero-caption" aria-live="polite"></figcaption></figure>' +
-    '<figure class="hero-figure hero-secondary"><div class="hero-image" id="hero-companion"></div>' +
-    '<figcaption id="companion-caption" class="hero-caption"></figcaption></figure></div>' +
+    heroFigure(0) + heroFigure(1) + '</div>' +
     '<div class="hero-label"><div class="photo-picker" role="group" aria-label="Bakery photos"' + (content.photos.length < 2 ? ' hidden' : '') +
     '>' + content.photos.map((photo, index) =>
       '<button type="button" data-slide="' + index + '" aria-label="Show ' + esc(photo.alt) +
-      '" aria-pressed="false">' + esc(photo.alt) + '</button>').join('') + '</div><a class="hero-hours" href="' + url('/visit') + '">' +
+      '" aria-pressed="' + (index === activePhoto) + '">' + esc(photo.alt) + '</button>').join('') + '</div><a class="hero-hours" href="' + url('/visit') + '">' +
     esc(hoursSummary()) + '</a></div></div></section>' +
     '<section class="counter"><div class="page-width"><div class="section-heading"><h2>At the counter</h2><a href="' +
     url('/menu') + '">See the full menu ' + arrow + '</a></div>' + menuIndex() + '</div></section>' +
@@ -181,12 +240,12 @@ function home() {
 }
 
 function stepPhoto(direction) {
-  activePhoto = (activePhoto + direction + content.photos.length) % content.photos.length;
-  renderHeroImage();
+  const target = (wantedPhoto + direction + content.photos.length) % content.photos.length;
+  showPhoto(target);
+  return target;
 }
 
 function hookHero() {
-  renderHeroImage();
   const figure = main.querySelector('.hero-stage');
   const controls = main.querySelector('.photo-picker');
   let start;
@@ -202,8 +261,8 @@ function hookHero() {
   controls.addEventListener('keydown', (event) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
-    stepPhoto(event.key === 'ArrowRight' ? 1 : -1);
-    controls.querySelector('[aria-pressed=true]')?.focus();
+    const target = stepPhoto(event.key === 'ArrowRight' ? 1 : -1);
+    controls.querySelector('[data-slide="' + target + '"]')?.focus();
   });
 }
 
@@ -224,15 +283,28 @@ function itemRow(item, editable = true) {
 
 function menu() {
   const selected = groups.find((group) => group.id === params.get('group'));
-  const displayed = selected ? [selected] : groups;
+  const filters = [{ id: '', name: 'All' }, ...groups];
   return '<div class="page-width subpage"><header class="page-heading"><h1>At the counter.</h1><p>Bread, pastries, lunch, and drinks from B’anne Bakery.</p></header>' +
-    '<nav class="group-nav" aria-label="Menu categories"><a href="' + url('/menu') + '"' + (!selected ? ' aria-current="page"' : '') +
-    '>All</a>' + groups.map((group) => '<a href="' + url('/menu', 'group=' + group.id) + '"' +
-    (selected?.id === group.id ? ' aria-current="page"' : '') + '>' + esc(group.name) + '</a>').join('') + '</nav>' +
-    displayed.map((group) => '<section class="menu-section"><div class="menu-group-title"><h2>' + esc(group.name) + '</h2><span>' +
-    esc(group.detail) + '</span></div><div class="menu-items">' + content.items.filter((item) => item.group === group.id)
-      .map((item) => itemRow(item, false)).join('') + '</div></section>').join('') +
+    '<nav class="group-nav" aria-label="Menu categories">' + filters.map(({ id, name }) =>
+      '<a data-filter="' + id + '" href="' + url('/menu', id ? 'group=' + id : '') + '"' +
+      (id === (selected?.id || '') ? ' aria-current="page"' : '') + '>' + esc(name) + '</a>').join('') + '</nav>' +
+    '<div id="menu-sections">' + groups.map((group) => '<section class="menu-section" data-menu-group="' + group.id + '"' +
+      (selected && selected.id !== group.id ? ' hidden' : '') + '><div class="menu-group-title"><h2>' + esc(group.name) +
+      '</h2><span>' + esc(group.detail) + '</span></div><div class="menu-items">' +
+      content.items.filter((item) => item.group === group.id).map((item) => itemRow(item, false)).join('') +
+      '</div></section>').join('') + '</div>' +
     '<div id="menu-bag" class="menu-bag"' + (count() && !draft ? '' : ' hidden') + '>' + orderLink('View bag (' + count() + ')') + '</div></div>';
+}
+
+function filterMenu() {
+  const selected = groups.find((group) => group.id === params.get('group'));
+  main.querySelectorAll('[data-filter]').forEach((link) => {
+    if (link.dataset.filter === (selected?.id || '')) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  main.querySelectorAll('[data-menu-group]').forEach((section) => {
+    section.hidden = Boolean(selected && selected.id !== section.dataset.menuGroup);
+  });
 }
 
 function visit() {
@@ -267,11 +339,14 @@ function bag() {
     '<div class="subtotal"><span>Subtotal</span><strong>' + money(total) + '</strong></div>';
 }
 
-function order() {
-  const dates = pickupDates(content);
-  const panel = mode === 'offline' ? helpLink() :
+function orderNotice() {
+  return mode === 'pending' ? '' : mode === 'offline' && !draft ? helpLink() :
     '<p class="checkout-explainer">' + (draft ? 'Checkout is disabled while previewing a draft.' : mode === 'demo' ?
     'Demo checkout. Use sample details. Your order stays in the demo and the bakery receives no email.' : 'Pay when you pick up at 224 Jackson Street.') + '</p>';
+}
+
+function order() {
+  const dates = pickupDates(content);
   return '<div class="page-width subpage"><header class="page-heading"><h1>Order for pickup.</h1><p>Choose your items, reserve a time, and pay at the bakery.</p></header>' +
     '<div class="order-grid"><section class="order-items" aria-label="Choose items">' +
     '<div class="mobile-review" id="mobile-review"' + (count() && !draft ? '' : ' hidden') +
@@ -279,7 +354,7 @@ function order() {
     groups.map((group, index) => '<details class="order-group"' + ((!count() && !index) || content.items.some((item) => item.group === group.id && cart.has(item.id)) ? ' open' : '') +
       '><summary><span>' + esc(group.name) + '</span><span class="details-marker" aria-hidden="true"></span></summary><div>' +
       content.items.filter((item) => item.group === group.id).map((item) => itemRow(item)).join('') + '</div></details>').join('') +
-    '</section><section id="checkout" class="checkout" aria-labelledby="checkout-title"><h2 id="checkout-title">Your pickup</h2>' + panel +
+    '</section><section id="checkout" class="checkout" aria-labelledby="checkout-title"><h2 id="checkout-title">Your pickup</h2><div id="order-notice">' + orderNotice() + '</div>' +
     '<div id="bag">' + bag() + '</div><form id="checkout-form"><div class="form-pair"><label>Pickup date<select required name="date">' +
     '<option value="">Choose date</option>' + dates.map((date) => '<option value="' + date + '">' + dateLabel(date) + '</option>').join('') +
     '</select></label><label>Pickup time<select required name="time" disabled><option value="">Choose time</option></select></label></div>' +
@@ -287,7 +362,7 @@ function order() {
     '<label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="24"></label>' +
     '<label>Notes <span class="muted">(optional)</span><textarea name="notes" rows="2" maxlength="500"></textarea></label>' +
     '<p id="checkout-status" class="form-status" role="status"></p><button type="submit" class="button order-submit"' +
-    (draft || mode === 'offline' || !dates.length ? ' disabled' : '') + '>' + (mode === 'demo' ? 'Place demo order' : 'Place pickup order') + '</button>' +
+    (draft || ['offline', 'pending'].includes(mode) || !dates.length ? ' disabled' : '') + '>' + (mode === 'demo' ? 'Place demo order' : 'Place pickup order') + '</button>' +
     '</form></section></div></div>';
 }
 
@@ -341,7 +416,7 @@ function hookCheckout() {
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (draft || mode === 'offline') return;
+    if (draft || ['offline', 'pending'].includes(mode)) return;
     const status = form.querySelector('#checkout-status');
     const submit = form.querySelector('button[type=submit]');
     if (!cart.size) { status.textContent = 'Choose at least one item first.'; return; }
@@ -353,9 +428,18 @@ function hookCheckout() {
     status.textContent = 'Saving your order…';
     try {
       const receipt = await request('order', { ...details, token });
-      cart.clear();
+      for (const { id, quantity } of details.lines) {
+        const remaining = (cart.get(id) || 0) - quantity;
+        if (remaining > 0) cart.set(id, remaining);
+        else cart.delete(id);
+      }
       persistCart();
-      nav();
+      if (!form.isConnected) {
+        document.querySelector('#header').innerHTML = headerMarkup();
+        document.querySelector('#announcement').textContent = 'Order ' + receipt.reference + ' received.';
+        return;
+      }
+      document.querySelector('#header').innerHTML = headerMarkup();
       main.innerHTML = '<section class="page-width receipt"><p class="location">' + (receipt.demo ? 'Demo order' : 'Pickup order') +
       ' ' + esc(receipt.reference) + '</p><h1 tabindex="-1">' + (receipt.demo ? 'Demo order saved.' : 'Order received.') + '</h1><p>' +
       dateLabel(receipt.date) + ' at ' + timeLabel(receipt.time) + ' Pacific<br>' + address +
@@ -364,8 +448,9 @@ function hookCheckout() {
       ' · Pay at pickup</p>' + (receipt.notification === 'pending' ? '<p class="notice">Your order is saved. Call ' + phone +
       ' to confirm your pickup time.</p>' : '') + '<a class="button" href="' + url('/visit') + '">Pickup directions ' + arrow + '</a></section>';
       main.querySelector('h1').focus();
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: 'instant' });
     } catch (error) {
+      if (!form.isConnected) return;
       status.textContent = error.message;
       submit.disabled = false;
       if (error.status === 409) {
@@ -377,42 +462,156 @@ function hookCheckout() {
   });
 }
 
-async function start() {
-  try {
-    const result = await request('content' + (draft ? '?draft=1' : ''));
-    content = result.content;
-    mode = result.mode;
-  } catch (error) {
-    if (draft) draftError = error.message;
+function ownerLanding() {
+  return '<div class="page-width subpage owner-page"><header class="page-heading"><h1>Bakery owner</h1></header>' +
+    '<div class="owner-login"><p>Sign in to edit the site or review orders.</p></div></div>';
+}
+
+const render = { home, menu, order, visit, owner: ownerLanding, '404': () =>
+  '<section class="page-width subpage error-page"><h1>This page is off the menu.</h1><p>Find the bakery, browse the menu, or start a pickup order.</p>' +
+  '<a class="button" href="' + url('/') + '">Back to B’anne ' + arrow + '</a></section>' };
+
+export function renderStatic(destination) {
+  page = destination;
+  return { title: pages[page], header: headerMarkup(), main: render[page](), footer: footerMarkup() };
+}
+
+function connectPage() {
+  if (page === 'home') hookHero();
+  if (page === 'order') hookCheckout();
+  if (page === 'menu') filterMenu();
+}
+
+function drawPage() {
+  photoRevision += 1;
+  document.body.dataset.page = page;
+  document.title = pages[page];
+  document.querySelector('#header').innerHTML = headerMarkup();
+  document.querySelector('#footer').innerHTML = footerMarkup();
+  main.innerHTML = render[page]();
+  connectPage();
+}
+
+function routeFor(address) {
+  if (address.origin !== location.origin || address.protocol !== location.protocol) return null;
+  if (portable && address.pathname !== location.pathname) return null;
+  const path = address.pathname.replace(/\/$/, '') || '/';
+  const destination = portable ? address.searchParams.get('page') || 'home' : publicPaths.get(path);
+  return destination && ['home', 'menu', 'order', 'visit'].includes(destination) &&
+    (address.searchParams.get('draft') === '1') === draft ? destination : null;
+}
+
+const routeKey = (address) => address.pathname + address.search;
+
+function wireNavigation() {
+  history.scrollRestoration = 'manual';
+  let current = routeKey(location);
+  let nextEntry = 0;
+  let entryId = ++nextEntry;
+  const positions = new Map();
+  history.replaceState({ bakeryEntry: entryId }, '');
+
+  function go(address, destination, position, restore) {
+    const menuFilter = page === 'menu' && destination === 'menu';
+    const resetHero = destination === 'home' && destination !== page;
+    if (resetHero) activePhoto = wantedPhoto = 0;
+    page = destination;
+    params = address.searchParams;
+    current = routeKey(address);
+    if (menuFilter) filterMenu();
+    else {
+      drawPage();
+      if (!restore) main.focus({ preventScroll: true });
+    }
+    window.scrollTo({ top: position, behavior: 'instant' });
   }
-  nav();
-  footer();
-  main.setAttribute('aria-busy', 'false');
-  if (draftError) {
-    main.innerHTML = '<section class="page-width subpage"><h1>Draft preview unavailable.</h1><p>' + esc(draftError) +
-      '</p><a class="button" href="' + url('/owner') + '">Owner sign-in</a></section>';
+
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const link = event.target.closest('a[href]');
+    if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const address = new URL(link.href);
+    const destination = routeFor(address);
+    if (!destination || address.hash) return;
+    event.preventDefault();
+    if (routeKey(address) === current) return;
+    positions.set(entryId, scrollY);
+    entryId = ++nextEntry;
+    history.pushState({ bakeryEntry: entryId }, '', address);
+    go(address, destination, page === 'menu' && destination === 'menu' ? scrollY : 0, false);
+  });
+
+  window.addEventListener('popstate', (event) => {
+    const address = new URL(location.href);
+    const destination = routeFor(address);
+    if (!destination || routeKey(address) === current) return;
+    positions.set(entryId, scrollY);
+    entryId = event.state?.bakeryEntry ?? ++nextEntry;
+    go(address, destination, positions.get(entryId) ?? 0, true);
+  });
+}
+
+function reconcileCheckout(changed) {
+  const form = main.querySelector('#checkout-form');
+  if (!form) return;
+  if (changed) {
+    const previous = Object.fromEntries(new FormData(form));
+    const opened = [...main.querySelectorAll('.order-group')].map((group) => group.open);
+    const active = document.activeElement?.name;
+    drawPage();
+    const replacement = main.querySelector('#checkout-form');
+    for (const key of ['date', 'name', 'phone', 'notes']) replacement.elements[key].value = previous[key] || '';
+    replacement.elements.date.dispatchEvent(new Event('change'));
+    replacement.elements.time.value = previous.time || '';
+    main.querySelectorAll('.order-group').forEach((group, index) => { group.open = opened[index]; });
+    if (active) replacement.elements[active]?.focus({ preventScroll: true });
     return;
   }
+  const submit = form.querySelector('button[type=submit]');
+  submit.disabled = draft || ['offline', 'pending'].includes(mode) || form.elements.date.options.length < 2;
+  submit.textContent = mode === 'demo' ? 'Place demo order' : 'Place pickup order';
+  main.querySelector('#order-notice').innerHTML = orderNotice();
+}
+
+async function refreshContent() {
+  let result;
+  try {
+    result = await request('content' + (draft ? '?draft=1' : ''));
+  } catch (error) {
+    if (draft) {
+      main.innerHTML = '<section class="page-width subpage"><h1>Draft preview unavailable.</h1><p>' + esc(error.message) +
+        '</p><a class="button" href="' + url('/owner') + '">Owner sign-in</a></section>';
+      return;
+    }
+    result = { mode: 'offline', content };
+  }
+  mode = result.mode;
+  const changed = JSON.stringify(content) !== JSON.stringify(result.content);
+  content = result.content;
+  if (page === 'order') reconcileCheckout(changed);
+  else if (changed) {
+    activePhoto = wantedPhoto = 0;
+    drawPage();
+  }
+}
+
+function start() {
+  if (portable || draft || cart.size || page === 'order') drawPage();
+  else connectPage();
   if (page === 'owner') {
     mountOwner(main, { request, url, esc, asset, portable });
     return;
   }
-  const render = { home, menu, order, visit, '404': () =>
-    '<section class="page-width subpage error-page"><h1>This page is off the menu.</h1><p>Find the bakery, browse the menu, or start a pickup order.</p>' +
-    '<a class="button" href="' + url('/') + '">Back to B’anne ' + arrow + '</a></section>' };
-  main.innerHTML = render[page]();
-  if (page === 'home') hookHero();
-  if (page === 'order') hookCheckout();
+  wireNavigation();
   main.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.dataset.slide !== undefined) {
-      activePhoto = Number(button.dataset.slide);
-      renderHeroImage();
-    }
+    if (button.dataset.slide !== undefined) showPhoto(Number(button.dataset.slide));
     if (button.dataset.quantity) updateCart(...button.dataset.quantity.split(':'), button);
     if (button.dataset.remove) updateCart(button.dataset.remove, 'clear', button);
   });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) refreshContent(); });
+  refreshContent();
 }
 
-start();
+if (browser) start();

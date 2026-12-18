@@ -8,14 +8,16 @@
   <title>{{title}}</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="preload" href="/assets/barlow-heading.woff" as="font" type="font/woff" crossorigin>
+  <link rel="modulepreload" href="/app.js">
   <script type="module" src="/app.js"></script>
 </head>
 <body data-page="{{page}}">
   <a class="skip" href="#main">Skip to content</a>
-  <div id="header"></div>
-  <main id="main" tabindex="-1" aria-busy="true"><p class="page-width loading">Loading B’anne Bakery…</p></main>
-  <div id="footer"></div>
+  <div id="header">{{header}}</div>
+  <main id="main" tabindex="-1">{{main}}</main>
+  <div id="footer">{{footer}}</div>
   <div id="announcement" class="visually-hidden" role="status" aria-live="polite"></div>
-  <noscript><p class="page-width">Enable JavaScript to browse the menu and place a pickup order. Call <a href="tel:+14087097978">(408) 709-7978</a> for the bakery.</p></noscript>
+  <noscript><p class="page-width">Enable JavaScript to choose menu categories and place a pickup order. Call <a href="tel:+14087097978">(408) 709-7978</a> for the bakery.</p></noscript>
 </body>
 </html>

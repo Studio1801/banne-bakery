@@ -20,6 +20,8 @@ const embedded = Object.fromEntries(Object.entries(assets).filter(([key]) => !ke
 const presentation = inline(await readFile('public/shell.html', 'utf8'))
   .replace('{{title}}', 'B’anne Bakery | Website demo')
   .replace('{{page}}', 'home')
+  .replace(/\{\{(?:header|main|footer)\}\}/g, '')
+  .replace(/  <link rel="modulepreload".*\n/, '')
   .replace(/  <link rel="stylesheet".*\n/, '')
   .replace(/  <script type="module" src="\/app.js"><\/script>/,
     () => '<style>' + css + '</style>')
