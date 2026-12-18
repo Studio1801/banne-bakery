@@ -70,6 +70,7 @@ function image(photo, attrs = '') {
 }
 
 const logo = '<img src="' + asset('/assets/logo.svg') + '" alt="B’anne Bakery" width="215" height="74">';
+const footerLogo = '<img src="' + asset('/assets/logo-footer.svg') + '" alt="B’anne Bakery" width="215" height="74">';
 const count = () => [...cart.values()].reduce((n, quantity) => n + quantity, 0);
 const orderLink = (label = 'Order pickup') => '<a class="button" href="' + url('/order') + '">' + label + arrow + '</a>';
 const phone = '<a href="tel:' + shop.tel + '">' + shop.phone + '</a>';
@@ -88,7 +89,7 @@ function headerMarkup() {
 
 function footerMarkup() {
   return '<footer class="site-footer"><div class="page-width footer-top">' +
-    '<a href="' + url('/') + '" class="footer-logo">' + logo + '</a><p>' + address + '</p><p>' + esc(hoursSummary()) + '<br>' + phone +
+    '<a href="' + url('/') + '" class="footer-logo">' + footerLogo + '</a><p>' + address + '</p><p>' + esc(hoursSummary()) + '<br>' + phone +
     '</p><a href="' + shop.instagram + '">Instagram ' + arrow + '</a></div><div class="page-width footer-end">' +
     '<span>© B’anne Bakery</span><div><a href="' + shop.privacy + '">Privacy</a> <a href="' + shop.terms +
     '">Terms</a> <a href="' + url('/owner') + '">Owner</a></div></div></footer>';
@@ -149,7 +150,9 @@ function heroFrame(index) {
     photo,
     item: product?.id || '',
     cutout: photo.src.startsWith('/assets/case-'),
-    caption: '<span>' + esc(product?.name || photo.alt) + '</span>' + (price ? '<span>' + esc(price) + '</span>' : '')
+    caption: '<span>' + esc(product?.name || photo.alt) + '</span>' + (price ? '<span>' + esc(price) + '</span>' : '') +
+      (product && !product.soldOut && product.cents !== null && !draft ? '<button type="button" class="hero-add" data-quantity="' + product.id +
+        ':plus" aria-label="Add ' + esc(product.name) + ' to your bag">' + (cart.get(product.id) ? 'Added · ' + cart.get(product.id) : 'Add') + '</button>' : '')
   };
 }
 
@@ -252,14 +255,36 @@ function stepPhoto(direction) {
 function hookHero() {
   const figure = main.querySelector('.hero-stage');
   const controls = main.querySelector('.photo-picker');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
   let start;
+  const rest = () => figure.querySelectorAll('.hero-figure').forEach((fig) => {
+    fig.style.removeProperty('--tilt-x'); fig.style.removeProperty('--tilt-y');
+    fig.style.removeProperty('--shift-x'); fig.style.removeProperty('--shift-y');
+  });
+  // Photos lean toward the pointer, the near one more than the far one, so the case feels deep.
+  figure.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse' || still.matches) return;
+    const box = figure.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width * 2 - 1;
+    const y = (event.clientY - box.top) / box.height * 2 - 1;
+    figure.querySelectorAll('.hero-figure').forEach((fig, index) => {
+      const depth = index ? -.7 : 1;
+      fig.style.setProperty('--tilt-y', (x * 9 * depth).toFixed(2) + 'deg');
+      fig.style.setProperty('--tilt-x', (-y * 7 * depth).toFixed(2) + 'deg');
+      fig.style.setProperty('--shift-x', (x * 14 * depth).toFixed(1) + 'px');
+      fig.style.setProperty('--shift-y', (y * 8 * depth).toFixed(1) + 'px');
+    });
+  });
+  figure.addEventListener('pointerleave', rest);
   figure.addEventListener('pointerdown', (event) => {
-    if (event.isPrimary && event.target.closest('.hero-figure')) start = event.clientX;
+    if (event.isPrimary && event.target.closest('.hero-figure') && !event.target.closest('button')) start = event.clientX;
   });
   figure.addEventListener('pointercancel', () => { start = undefined; });
   figure.addEventListener('pointerup', (event) => {
+    if (!event.isPrimary || start === undefined) return;
     const distance = event.clientX - start;
-    if (event.isPrimary && Math.abs(distance) > 40) stepPhoto(distance < 0 ? 1 : -1);
+    if (Math.abs(distance) > 40) stepPhoto(distance < 0 ? 1 : -1);
+    else if (Math.abs(distance) <= 6) stepPhoto(1); // a tap on a photo brings up the next one
     start = undefined;
   });
   controls.addEventListener('keydown', (event) => {
@@ -393,8 +418,11 @@ function updateCart(id, operation, source) {
   const counter = document.querySelector('.cart-count');
   counter.textContent = count();
   counter.hidden = !count();
+  main.querySelectorAll('.hero-add').forEach((add) => {
+    if (add.dataset.quantity.split(':')[0] === id) add.textContent = quantity ? 'Added · ' + quantity : 'Add';
+  });
   const row = main.querySelector('[data-item="' + id + '"]');
-  if (row && source?.matches('[data-quantity]')) {
+  if (row && source?.matches('[data-quantity]') && !source.classList.contains('hero-add')) {
     row.outerHTML = itemRow(item, page === 'order');
     const controls = [...main.querySelectorAll('[data-item="' + id + '"] button:not(:disabled)')];
     (controls.find((button) => button.dataset.quantity === source.dataset.quantity) || controls[0])?.focus();
