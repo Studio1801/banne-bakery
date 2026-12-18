@@ -142,29 +142,15 @@ function menuIndex() {
   }).join('') + '</div>';
 }
 
-function heroFrame(index) {
-  const photo = content.photos[(activePhoto + index) % content.photos.length];
-  const product = content.items.find(({ id }) => id === caseItems[photo.src]);
-  const price = product?.soldOut ? 'Sold out' : product ? money(product.cents) : '';
-  return {
-    photo,
-    item: product?.id || '',
-    cutout: photo.src.startsWith('/assets/case-'),
-    caption: '<span>' + esc(product?.name || photo.alt) + '</span>' + (price ? '<span>' + esc(price) + '</span>' : '') +
-      (product && !product.soldOut && product.cents !== null && !draft ? '<button type="button" class="hero-add" data-quantity="' + product.id +
-        ':plus" aria-label="Add ' + esc(product.name) + ' to your bag">' + (cart.get(product.id) ? 'Added · ' + cart.get(product.id) : 'Add') + '</button>' : '')
-  };
-}
-
-function heroFigure(index) {
-  const { photo, item, cutout, caption } = heroFrame(index);
-  return '<figure class="hero-figure ' + (index ? 'hero-secondary' : 'hero-primary') + '"' +
-    (index && content.photos.length === 1 ? ' hidden' : '') + '><div class="hero-image' +
-    (cutout ? ' is-cutout' : '') + '" id="' + (index ? 'hero-companion' : 'hero-image') + '">' +
-    image(photo, 'width="720" height="520" ' + (index ? '' : 'fetchpriority="high" ') + 'draggable="false" data-hero-photo data-product="' + item + '"') +
-    '</div><figcaption class="hero-caption" id="' + (index ? 'companion-caption"' : 'hero-caption" aria-live="polite"') +
-    '>' + caption + '</figcaption></figure>';
-}
+// Photos stored before the full-bleed hero were product cutouts. Fall back to the bread photos for those.
+const backdrops = [
+  { src: '/assets/hero-loaves.webp', alt: 'B’anne loaves, scones and buns laid out on linen' },
+  { src: '/assets/hero-baskets.webp', alt: 'Sourdough loaves in woven baskets' },
+  { src: '/assets/hero-dough.webp', alt: 'Hands shaping dough on a wooden bench' }
+];
+const heroPhotos = () => content.photos.some(({ src }) => caseItems[src]) ? backdrops : content.photos;
+let heroTimer;
+let heroPaused = false;
 
 const photoCache = new Map();
 
@@ -183,59 +169,34 @@ function decodePhoto(src) {
 async function showPhoto(index) {
   wantedPhoto = index;
   const revision = ++photoRevision;
-  const source = content.photos;
-  const pictures = [source[index], source[(index + 1) % source.length]];
-  const ready = await Promise.all(pictures.map(({ src }) => decodePhoto(asset(src))));
-  if (revision !== photoRevision || page !== 'home' || content.photos !== source) return;
-  if (!ready.every(Boolean)) {
-    wantedPhoto = activePhoto;
-    document.querySelector('#announcement').textContent = 'This photo is unavailable.';
-    return;
-  }
+  const photos = heroPhotos();
+  const ready = await decodePhoto(asset(photos[index].src));
+  if (revision !== photoRevision || page !== 'home') return;
+  if (!ready) { wantedPhoto = activePhoto; return; }
   activePhoto = index;
-  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  main.querySelectorAll('.hero-figure').forEach((figure, index) => {
-    const well = figure.querySelector('.hero-image');
-    const previous = well.querySelector('[data-hero-photo]');
-    const { photo, item, cutout, caption } = heroFrame(index);
-    const next = previous.cloneNode();
-    next.src = asset(photo.src);
-    next.alt = photo.alt;
-    next.dataset.product = item;
-    next.removeAttribute('fetchpriority');
-    if (motion) {
-      well.querySelector('.hero-ghost')?.remove();
-      const ghost = previous.cloneNode();
-      ghost.removeAttribute('data-hero-photo');
-      ghost.className = 'hero-ghost' + (well.classList.contains('is-cutout') ? ' was-cutout' : '');
-      ghost.setAttribute('aria-hidden', 'true');
-      ghost.alt = '';
-      well.append(ghost);
-      const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 185, easing: 'cubic-bezier(.2,.7,.2,1)'
-      });
-      fade.onfinish = () => ghost.remove();
-      next.animate([{ opacity: .65 }, { opacity: 1 }], { duration: 185, easing: 'ease-out' });
-    }
-    previous.replaceWith(next);
-    well.classList.toggle('is-cutout', cutout);
-    figure.querySelector('figcaption').innerHTML = caption;
+  main.querySelectorAll('.hero-slide').forEach((slide) => {
+    const on = Number(slide.dataset.index) === index;
+    slide.classList.toggle('is-active', on);
+    if (on) { slide.classList.remove('is-zooming'); void slide.offsetWidth; slide.classList.add('is-zooming'); }
   });
-  const controls = main.querySelectorAll('[data-slide]');
-  controls.forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.slide) === activePhoto)));
+  main.querySelectorAll('[data-slide]').forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.slide) === index)));
+  main.querySelectorAll('[data-slide]').forEach((button) => { button.classList.remove('is-running'); });
+  if (!heroPaused) main.querySelector('[data-slide="' + index + '"]')?.classList.add('is-running');
 }
 
 function home() {
-  return '<section class="home-hero" aria-label="B’anne Bakery in Japantown"><div class="page-width hero-inner">' +
-    '<div class="hero-stage' + (content.photos.length === 1 ? ' is-single' : '') + '"><div class="hero-heading"><p class="location">224 Jackson Street · San Jose</p>' +
-    '<div class="hero-wordmark">' + logo + '</div><h1>' +
-    esc(content.title).replaceAll('\n', ' ') + '</h1><p class="hero-intro">' + esc(content.intro) + '</p>' + orderLink() + '</div>' +
-    heroFigure(0) + heroFigure(1) + '</div>' +
-    '<div class="hero-label"><div class="photo-picker" role="group" aria-label="Bakery photos"' + (content.photos.length < 2 ? ' hidden' : '') +
-    '>' + content.photos.map((photo, index) =>
-      '<button type="button" data-slide="' + index + '" aria-label="Show ' + esc(photo.alt) +
-      '" aria-pressed="' + (index === activePhoto) + '"><span>' + esc(photo.alt) + '</span></button>').join('') + '</div><a class="hero-hours" href="' + url('/visit') + '">' +
-    esc(hoursSummary()) + '</a></div></div></section>' +
+  const photos = heroPhotos();
+  return '<section class="home-hero" aria-label="B’anne Bakery in Japantown"><div class="hero-slides" aria-hidden="true">' +
+    photos.map((photo, index) => '<div class="hero-slide' + (index === activePhoto ? ' is-active is-zooming' : '') + '" data-index="' + index + '">' +
+      image(photo, 'width="1920" height="656" draggable="false" alt=""' + (index ? ' loading="lazy"' : ' fetchpriority="high"')).replace(/alt="[^"]*" /, '') + '</div>').join('') +
+    '</div><div class="hero-card"><div class="hero-meta"><span>Bread, pastry<br>and coffee</span><span>Japantown<br>San Jose</span><span>' +
+    esc(hoursSummary()).replace(' · ', '<br>') + '</span></div><div class="hero-mark"><p class="location">224 Jackson Street</p><div class="hero-wordmark">' + logo + '</div></div>' +
+    '<div class="hero-copy"><h1>' + esc(content.title).replaceAll('\n', ' ') + '</h1><p class="hero-intro">' + esc(content.intro) + '</p>' + orderLink() + '</div></div>' +
+    '<div class="hero-bar"><div class="hero-dots" role="group" aria-label="Bakery photos"' + (photos.length < 2 ? ' hidden' : '') + '>' +
+    photos.map((photo, index) => '<button type="button" data-slide="' + index + '" aria-label="Show photo ' + (index + 1) + ': ' + esc(photo.alt) +
+      '" aria-pressed="' + (index === activePhoto) + '"' + (index === activePhoto && !heroPaused ? ' class="is-running"' : '') + '><i></i></button>').join('') +
+    '<button type="button" class="hero-pause" data-hero-pause aria-pressed="' + heroPaused + '">' + (heroPaused ? 'Play' : 'Pause') + '</button></div>' +
+    '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
     '<section class="counter"><div class="page-width"><div class="section-heading"><h2>At the counter</h2><a href="' +
     url('/menu') + '">See the full menu ' + arrow + '</a></div>' + menuIndex() + '</div></section>' +
     '<section class="page-width feature"><div class="feature-inside">' + image(content.featurePhoto, 'loading="lazy" width="870" height="818"') +
@@ -247,51 +208,63 @@ function home() {
 }
 
 function stepPhoto(direction) {
-  const target = (wantedPhoto + direction + content.photos.length) % content.photos.length;
+  const photos = heroPhotos();
+  const target = (wantedPhoto + direction + photos.length) % photos.length;
   showPhoto(target);
   return target;
 }
 
 function hookHero() {
-  const figure = main.querySelector('.hero-stage');
-  const controls = main.querySelector('.photo-picker');
+  const hero = main.querySelector('.home-hero');
+  const controls = main.querySelector('.hero-dots');
+  const pause = main.querySelector('[data-hero-pause]');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let start;
-  const rest = () => figure.querySelectorAll('.hero-figure').forEach((fig) => {
-    fig.style.removeProperty('--tilt-x'); fig.style.removeProperty('--tilt-y');
-    fig.style.removeProperty('--shift-x'); fig.style.removeProperty('--shift-y');
-  });
-  // Photos lean toward the pointer, the near one more than the far one, so the case feels deep.
-  figure.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse' || still.matches) return;
-    const box = figure.getBoundingClientRect();
-    const x = (event.clientX - box.left) / box.width * 2 - 1;
-    const y = (event.clientY - box.top) / box.height * 2 - 1;
-    figure.querySelectorAll('.hero-figure').forEach((fig, index) => {
-      const depth = index ? -.7 : 1;
-      fig.style.setProperty('--tilt-y', (x * 9 * depth).toFixed(2) + 'deg');
-      fig.style.setProperty('--tilt-x', (-y * 7 * depth).toFixed(2) + 'deg');
-      fig.style.setProperty('--shift-x', (x * 14 * depth).toFixed(1) + 'px');
-      fig.style.setProperty('--shift-y', (y * 8 * depth).toFixed(1) + 'px');
-    });
-  });
-  figure.addEventListener('pointerleave', rest);
-  figure.addEventListener('pointerdown', (event) => {
-    if (event.isPrimary && event.target.closest('.hero-figure') && !event.target.closest('button')) start = event.clientX;
-  });
-  figure.addEventListener('pointercancel', () => { start = undefined; });
-  figure.addEventListener('pointerup', (event) => {
-    if (!event.isPrimary || start === undefined) return;
-    const distance = event.clientX - start;
-    if (Math.abs(distance) > 40) stepPhoto(distance < 0 ? 1 : -1);
-    else if (Math.abs(distance) <= 6) stepPhoto(1); // a tap on a photo brings up the next one
-    start = undefined;
+  if (still.matches) heroPaused = true;
+  const tick = () => {
+    clearInterval(heroTimer);
+    if (heroPaused || heroPhotos().length < 2) return;
+    heroTimer = setInterval(() => { if (page === 'home' && !document.hidden) stepPhoto(1); else clearInterval(heroTimer); }, 6000);
+  };
+  const setPaused = (value) => {
+    heroPaused = value;
+    pause.setAttribute('aria-pressed', String(value));
+    pause.textContent = value ? 'Play' : 'Pause';
+    hero.classList.toggle('is-paused', value);
+    main.querySelectorAll('[data-slide]').forEach((button) => button.classList.toggle('is-running', !value && Number(button.dataset.slide) === activePhoto));
+    tick();
+  };
+  setPaused(heroPaused);
+  controls.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-hero-pause')) return setPaused(!heroPaused);
+    tick(); // the shared click handler below shows the photo
   });
   controls.addEventListener('keydown', (event) => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !event.target.dataset.slide) return;
     event.preventDefault();
     const target = stepPhoto(event.key === 'ArrowRight' ? 1 : -1);
     controls.querySelector('[data-slide="' + target + '"]')?.focus();
+    tick();
+  });
+  // The photo drifts a little against the pointer, so the card seems to float over it.
+  hero.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse' || still.matches) return;
+    const box = hero.getBoundingClientRect();
+    hero.style.setProperty('--drift-x', (((event.clientX - box.left) / box.width - .5) * -22).toFixed(1) + 'px');
+    hero.style.setProperty('--drift-y', (((event.clientY - box.top) / box.height - .5) * -14).toFixed(1) + 'px');
+  });
+  hero.addEventListener('pointerleave', () => { hero.style.removeProperty('--drift-x'); hero.style.removeProperty('--drift-y'); });
+  let start;
+  hero.addEventListener('pointerdown', (event) => {
+    if (event.isPrimary && !event.target.closest('a, button, .hero-card')) start = event.clientX;
+  });
+  hero.addEventListener('pointercancel', () => { start = undefined; });
+  hero.addEventListener('pointerup', (event) => {
+    if (!event.isPrimary || start === undefined) return;
+    const distance = event.clientX - start;
+    if (Math.abs(distance) > 40) { stepPhoto(distance < 0 ? 1 : -1); tick(); }
+    start = undefined;
   });
 }
 

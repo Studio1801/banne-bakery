@@ -59,9 +59,9 @@ export const seed = {
   featureText: 'Naturally fermented loaves are at the heart of B’anne. Pick up a boule for the table or a pastry for the walk home.',
   visitTitle: 'See you on Jackson Street.',
   photos: [
-    { src: '/assets/case-croissant.webp', alt: 'Croissant' },
-    { src: '/assets/case-yuzu.webp', alt: 'Yuzu Tart' },
-    { src: '/assets/case-batard.webp', alt: 'Sourdough Batard' }
+    { src: '/assets/hero-loaves.webp', alt: 'B’anne loaves, scones and buns laid out on linen' },
+    { src: '/assets/hero-baskets.webp', alt: 'Sourdough loaves in woven baskets' },
+    { src: '/assets/hero-dough.webp', alt: 'Hands shaping dough on a wooden bench' }
   ],
   featurePhoto: { src: '/assets/chocolate-loaf.webp', alt: 'A slice of B’anne’s chocolate chocolate chip sourdough' },
   visitPhoto: { src: '/assets/counter.webp', alt: 'The B’anne Bakery pastry counter on Jackson Street' },
