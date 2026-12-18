@@ -347,7 +347,9 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 .paper-stack::before, .paper-stack::after { content: ""; position: absolute; inset: 0; background: #f3eee2; box-shadow: 0 1px 2px #0000001f; }
 .paper-stack::before { transform: rotate(-2.2deg) translate(-6px, 8px); }
 .paper-stack::after { transform: rotate(1.4deg) translate(5px, 4px); }
-.paper { --tab: var(--teal); position: relative; z-index: 1; background: #fdfbf6; box-shadow: 0 2px 3px #0000001a, 0 24px 40px -28px #2a1a1080; overflow: hidden; }
+.sheet-bread, .sheet-lunch, .sheet-drinks { --tab: #a9d4d1; }
+.sheet-pastry { --tab: #e09aa6; }
+.paper { position: relative; z-index: 1; background: #fdfbf6; box-shadow: 0 2px 3px #0000001a, 0 24px 40px -28px #2a1a1080; overflow: hidden; }
 .paper[hidden] { display: none; }
 .paper.is-turning { animation: paper-in .45s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes paper-in { from { transform: translateY(14px) rotate(-1.2deg); opacity: .4; } to { transform: none; opacity: 1; } }

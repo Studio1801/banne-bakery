@@ -417,8 +417,8 @@ function paperSheet(group, selected) {
   const sheet = sheets[group.id];
   const items = content.items.filter((item) => item.group === group.id);
   const rest = items.filter((item) => !(sheet.sections || []).some(([, rule]) => rule.test(item.id)));
-  return '<article class="paper" id="sheet-' + group.id + '" role="tabpanel" aria-labelledby="tab-' + group.id + '" data-menu-group="' + group.id +
-    '" style="--tab:' + sheet.tab + '"' + (selected ? '' : ' hidden') + '><div class="paper-band">' + inkLogo + '</div><div class="paper-body"><h2>' + sheet.title + '</h2>' +
+  return '<article class="paper sheet-' + group.id + '" id="sheet-' + group.id + '" role="tabpanel" aria-labelledby="tab-' + group.id + '" data-menu-group="' + group.id +
+    '"' + (selected ? '' : ' hidden') + '><div class="paper-band">' + inkLogo + '</div><div class="paper-body"><h2>' + sheet.title + '</h2>' +
     '<ul class="paper-list">' + rest.map(paperItem).join('') + '</ul>' +
     (sheet.sections || []).map(([title, rule]) => {
       const list = items.filter((item) => rule.test(item.id));
@@ -433,7 +433,7 @@ function menu() {
   return '<div class="page-width paper-page"><header><h1>Menu</h1><p>The same sheets you’ll find on the counter. Tap an item with a photo to see it.</p></header>' +
     '<div class="paper-layout"><div><div class="paper-tabs" role="tablist" aria-label="Menus">' + groups.map((group) =>
       '<button type="button" role="tab" id="tab-' + group.id + '" aria-controls="sheet-' + group.id + '" aria-selected="' + (group.id === selected.id) +
-      '" tabindex="' + (group.id === selected.id ? 0 : -1) + '" data-sheet="' + group.id + '" style="--tab:' + sheets[group.id].tab + '">' + esc(sheets[group.id].title) + '</button>').join('') +
+      '" tabindex="' + (group.id === selected.id ? 0 : -1) + '" data-sheet="' + group.id + '" class="sheet-' + group.id + '">' + esc(sheets[group.id].title) + '</button>').join('') +
     '</div><div class="paper-stack">' + groups.map((group) => paperSheet(group, group.id === selected.id)).join('') + '</div></div>' +
     '<aside class="paper-aside" aria-live="polite"><div class="paper-photo">' + (lead ? itemPhoto(lead) : '') + '</div><p>' +
     (lead ? '<b>' + esc(lead.name) + '</b> ' + money(lead.cents) : '') + '</p></aside></div></div>';
@@ -458,6 +458,9 @@ function hookMenu() {
     show(content.items.find((item) => item.group === id && item.photo));
     history.replaceState(history.state, '', url('/menu', 'group=' + id));
   };
+  // Pages are pre-rendered without the query, so open the sheet a link asked for.
+  const wanted = new URLSearchParams(location.search).get('group');
+  if (wanted && sheets[wanted] && main.querySelector('[data-sheet="' + wanted + '"]').getAttribute('aria-selected') !== 'true') pick(wanted);
   tabs.forEach((tab) => tab.addEventListener('click', () => pick(tab.dataset.sheet)));
   main.querySelector('.paper-tabs').addEventListener('keydown', (event) => {
     const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
