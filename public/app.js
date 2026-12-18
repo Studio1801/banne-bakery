@@ -165,16 +165,17 @@ function splitSection() {
   const split = content.split;
   return '<section class="split"><div class="split-photo">' + image(split.photo, 'width="1400" height="1400" loading="lazy"') +
     '<img class="split-mark" src="' + asset('/assets/logo-white.svg') + '" alt="" width="215" height="74"></div>' +
-    '<div class="split-copy"><h2>' + esc(split.title) + '</h2>' + (split.text ? '<p>' + esc(split.text) + '</p>' : '') +
-    (split.link ? '<a class="split-link" href="' + url('/story') + '">' + esc(split.link) + ' ' + arrow + '</a>' : '') + '</div></section>';
+    '<div class="split-copy"><div class="split-words"><h2>' + esc(split.title) + '</h2>' + (split.text ? '<p>' + esc(split.text) + '</p>' : '') +
+    (split.link ? '<a class="split-link" href="' + url('/story') + '">' + esc(split.link) + ' ' + arrow + '</a>' : '') + '</div></div></section>';
 }
 
 function reelSection() {
   const reels = content.reels.filter((reel) => reel.video);
   if (!reels.length) return '';
   const handle = '@' + (shop.instagram.match(/instagram\.com\/([^/?#]+)/)?.[1] || 'instagram');
-  return '<section class="reels" aria-labelledby="reels-title"><div class="reels-head"><h2 id="reels-title">' + esc(content.reelsTitle) + '</h2>' +
-    '<a href="' + esc(shop.instagram) + '">' + esc(handle) + '</a></div><div class="reels-track" tabindex="0" aria-label="Bakery videos">' +
+  return '<section class="reels" aria-labelledby="reels-title"><div class="reels-head"><div><h2 id="reels-title">' + esc(content.reelsTitle) + '</h2>' +
+    '<p>Short clips from the counter, also on Instagram.</p></div>' +
+    '<a href="' + esc(shop.instagram) + '">Follow ' + esc(handle) + ' ' + arrow + '</a></div><div class="reels-track" tabindex="0" aria-label="Bakery videos">' +
     reels.map((reel) => '<figure class="reel"><div class="reel-frame"><video muted loop playsinline preload="none" poster="' + esc(asset(reel.poster || '')) +
       '" aria-label="Video: ' + esc(reel.title) + '"><source src="' + esc(asset(reel.video)) + '"></video>' +
       '<button type="button" class="reel-toggle" data-reel aria-pressed="false" aria-label="Play ' + esc(reel.title) + '"></button></div>' +
@@ -318,11 +319,11 @@ function home() {
     '<div class="hero-bar"><span></span>' +
     '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
     reelSection() + splitSection() +
-    '<div class="home-visit-wrap"><section class="page-width home-visit"><h2>' + esc(content.visitTitle) + '</h2>' +
+    '<div class="home-visit-wrap"><section class="page-width home-visit"><div class="home-visit-lead"><h2>' + esc(content.visitTitle) + '</h2>' +
+    '<a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div>' +
     '<dl class="visit-facts"><div><dt>Address</dt><dd>' + address + '</dd></div>' +
-    '<div><dt>Open</dt><dd>' + esc(hoursSummary()).replace(' · ', '<br>') + '</dd></div>' +
-    '<div><dt>Call</dt><dd>' + phone + '</dd></div></dl>' +
-    '<a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></section></div>';
+    '<div><dt>Open</dt><dd>' + esc(hoursSummary()).replace(' · ', ', ') + '</dd></div>' +
+    '<div><dt>Call</dt><dd>' + phone + '</dd></div></dl></section></div>';
 }
 
 function stepPhoto(direction) {
