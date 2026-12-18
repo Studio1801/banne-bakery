@@ -306,10 +306,7 @@ function home() {
     '</div><div class="hero-card"><div class="hero-meta"><span>Bread, pastry<br>and coffee</span><span>Japantown<br>San Jose</span><span>' +
     esc(hoursSummary()).replace(' · ', '<br>') + '</span></div><div class="hero-mark"><p class="location">224 Jackson Street</p><div class="hero-wordmark">' + logo + '</div></div>' +
     '<div class="hero-copy"><h1>' + esc(content.title).replaceAll('\n', ' ') + '</h1><p class="hero-intro">' + esc(content.intro) + '</p>' + orderLink() + '</div></div>' +
-    '<div class="hero-bar"><div class="hero-dots" role="group" aria-label="Bakery photos"' + (photos.length < 2 ? ' hidden' : '') + '>' +
-    photos.map((photo, index) => '<button type="button" data-slide="' + index + '" aria-label="Show photo ' + (index + 1) + ': ' + esc(photo.alt) +
-      '" aria-pressed="' + (index === activePhoto) + '"' + (index === activePhoto && !heroPaused ? ' class="is-running"' : '') + '><i></i></button>').join('') +
-    '<button type="button" class="hero-pause" data-hero-pause aria-pressed="' + heroPaused + '">' + (heroPaused ? 'Play' : 'Pause') + '</button></div>' +
+    '<div class="hero-bar"><span></span>' +
     '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
     reelSection() + splitSection() +
     '<div class="home-visit-wrap"><section class="page-width home-visit"><h2>' + esc(content.visitTitle) + '</h2><p>' + address + '</p>' + phone +
@@ -325,8 +322,6 @@ function stepPhoto(direction) {
 
 function hookHero() {
   const hero = main.querySelector('.home-hero');
-  const controls = main.querySelector('.hero-dots');
-  const pause = main.querySelector('[data-hero-pause]');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   if (still.matches) heroPaused = true;
   const tick = () => {
@@ -334,28 +329,8 @@ function hookHero() {
     if (heroPaused || heroPhotos().length < 2) return;
     heroTimer = setInterval(() => { if (page === 'home' && !document.hidden) stepPhoto(1); else clearInterval(heroTimer); }, 6000);
   };
-  const setPaused = (value) => {
-    heroPaused = value;
-    pause.setAttribute('aria-pressed', String(value));
-    pause.textContent = value ? 'Play' : 'Pause';
-    hero.classList.toggle('is-paused', value);
-    main.querySelectorAll('[data-slide]').forEach((button) => button.classList.toggle('is-running', !value && Number(button.dataset.slide) === activePhoto));
-    tick();
-  };
-  setPaused(heroPaused);
-  controls.addEventListener('click', (event) => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    if (button.hasAttribute('data-hero-pause')) return setPaused(!heroPaused);
-    tick(); // the shared click handler below shows the photo
-  });
-  controls.addEventListener('keydown', (event) => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !event.target.dataset.slide) return;
-    event.preventDefault();
-    const target = stepPhoto(event.key === 'ArrowRight' ? 1 : -1);
-    controls.querySelector('[data-slide="' + target + '"]')?.focus();
-    tick();
-  });
+  hero.classList.toggle('is-paused', heroPaused);
+  tick();
   // The photo drifts a little against the pointer, so the card seems to float over it.
   hero.addEventListener('pointermove', (event) => {
     if (event.pointerType !== 'mouse' || still.matches) return;
