@@ -85,7 +85,7 @@ h3 { font-size: 1.3rem; }
 .feature p:not(.location) { max-width: 34ch; margin-block: 1.05rem; }
 .feature a { font-weight: 700; }
 .feature a:focus-visible { outline-color: var(--white); }
-.home-visit-wrap { background: #ece7da; color: #1f1f1d; }
+.home-visit-wrap { background: var(--white); color: #1f1f1d; }
 .home-visit { display: flex; flex-direction: column; align-items: center; text-align: center; padding-block: clamp(3rem, 6vw, 5rem) clamp(3.5rem, 7vw, 6rem); }
 .home-visit h2 { font-size: clamp(1.8rem, 3.4vw, 2.8rem); }
 .home-visit p { margin-top: .9rem; line-height: 1.55; }
@@ -290,17 +290,17 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 }
 
 /* Videos: five clips side by side, nothing around them. */
-.reels { padding: clamp(3rem, 7vw, 6rem) var(--gutter); background: #ece7da; color: #1f1f1d; }
+.reels { padding: clamp(3rem, 7vw, 6rem) var(--gutter); background: var(--white); color: #1f1f1d; }
 .reels-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; max-width: 1430px; margin: 0 auto clamp(1.2rem, 2.5vw, 2rem); }
 .reels-head h2 { color: inherit; font-size: clamp(1.3rem, 2vw, 1.8rem); }
 .reels-head a { color: inherit; font-size: .95rem; text-underline-offset: .3em; }
 .reels-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(.5rem, 1vw, .9rem); max-width: 1430px; margin-inline: auto; }
 .reel { margin: 0; }
-.reel-frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; background: #d9d2c2; }
+.reel-frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; background: #e9e9e6; }
 .reel video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .reel-toggle { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .reel-toggle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%;
-  background: #ece7dae6 url(/assets/icon-play.svg) 56% 50% / 1.1rem no-repeat; transition: opacity .25s ease; }
+  background: #fefefee6 url(/assets/icon-play.svg) 56% 50% / 1.1rem no-repeat; transition: opacity .25s ease; }
 .reel.is-playing .reel-toggle::after { opacity: 0; }
 .reel-toggle:focus-visible { outline: 2px solid #1f1f1d; outline-offset: -2px; }
 .reel figcaption { margin-top: .65rem; font-size: .85rem; }
