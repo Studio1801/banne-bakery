@@ -1,6 +1,5 @@
-@font-face{font-family:Montserrat;src:url(/assets/montserrat-500.woff) format("woff");font-display:swap;font-weight:500}
-@font-face{font-family:Montserrat;src:url(/assets/montserrat-600.woff) format("woff");font-display:swap;font-weight:600}
-@font-face{font-family:Montserrat;src:url(/assets/montserrat-700.woff) format("woff");font-display:swap;font-weight:700}
+@font-face{font-family:DM Sans;src:url(/assets/body-medium.woff) format("woff");font-display:swap;font-weight:500}
+@font-face{font-family:DM Sans;src:url(/assets/body-semibold.woff) format("woff");font-display:swap;font-weight:600}
 @font-face{font-family:DM Sans;src:url(/assets/body.woff) format("woff");font-display:swap;font-weight:400}
 @font-face{font-family:DM Sans;src:url(/assets/body-bold.woff) format("woff");font-display:swap;font-weight:700}
 
@@ -14,7 +13,7 @@
   --muted: #555651;
   --rule: #c0c0c0;
   --white: #fefefe;
-  --heading: Montserrat, "Trebuchet MS", sans-serif;
+  --heading: "DM Sans", "Trebuchet MS", sans-serif;
   --pastry-paper: #fdede6;
   --sans: "DM Sans", "Trebuchet MS", sans-serif;
   --gutter: max(clamp(1rem, 4.8vw, 5rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
@@ -32,7 +31,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--brick); outline-offset: 4px; }
 main:focus { outline: none; }
-h1, h2, h3 { margin: 0; font: 600 1em/1.1 var(--heading); letter-spacing: -.015em; }
+h1, h2, h3 { margin: 0; font: 600 1em/1.08 var(--heading); letter-spacing: -.025em; }
 h1 { font-size: clamp(2.1rem, 4.8vw, 4.6rem); }
 h2 { font-size: clamp(1.6rem, 3vw, 2.8rem); }
 h3 { font-size: 1.3rem; }
@@ -334,7 +333,7 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
   background: var(--paper); color: var(--ink-blue); overflow: clip; box-shadow: 0 1px 2px #0000001a, 0 30px 50px -35px #3b2a2066; }
 .menu-card a { color: inherit; }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; padding-bottom: 1.4rem; border-bottom: 3px solid var(--ink-blue); }
-.card-head h1 { font-size: clamp(2.8rem, 7.5vw, 6rem); line-height: .95; letter-spacing: -.03em; color: var(--ink-blue); }
+.card-head h1 { font-size: clamp(3rem, 8vw, 6.5rem); line-height: .95; letter-spacing: -.04em; color: var(--ink-blue); }
 .card-head p { margin-top: .9rem; font-size: 1rem; }
 .card-logo { width: clamp(110px, 16vw, 190px); height: auto; margin-top: .4rem; }
 .card-jump { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; padding-block: 1rem 0; font-weight: 700; }
