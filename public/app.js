@@ -210,56 +210,14 @@ function hookReels() {
   });
 }
 
-// Facts from bannebakery.com and local press. The big word on each tab is the hook; the photo changes with it.
-const chapters = [
-  { word: '2015', label: 'The starter', photo: { src: '/assets/boule.webp', alt: 'A baker holding a B’anne sourdough boule' },
-    text: 'Edith Pietkiewicz trained at the San Francisco Baking Institute. She has kept the same sourdough starter going since 2015, and it still raises every loaf on the shelf.' },
-  { word: 'B + Anne', label: 'The name', photo: { src: '/assets/latte.webp', alt: 'A latte in a B’anne cup' },
-    text: 'B is for baker. Anne is Edith’s middle name. Put them together and you get the script on every cup and box.' },
-  { word: 'banne', label: 'The awning', photo: { src: '/assets/storefront.webp', alt: 'The navy B’anne storefront on Jackson Street' },
-    text: 'In French, a banne is a shop awning, the kind you duck under for a loaf on the way home. Ours is navy, on Jackson Street.' },
-  { word: 'パン', label: 'The bread', photo: { src: '/assets/sourdough-shelf.webp', alt: 'Shelves of sourdough loaves' },
-    text: 'Say B’anne out loud and you hear pan, the Japanese word for bread. It felt right for a bakery in the middle of Japantown.' },
-  { word: '1939', label: 'The building', photo: { src: '/assets/counter.webp', alt: 'The B’anne pastry counter' },
-    text: 'The bakery sits in a Jackson Street building from 1939 that was once home to Tsugaru Sushi. The counter is new; the street is not.' }
-];
-let activeChapter = 0;
-
+// Facts from bannebakery.com and local press. Kept short and plain, like a note in a pastry box.
 function storySection() {
-  return '<section class="story" id="story" aria-labelledby="story-title"><div class="story-inner"><div class="story-photos" aria-hidden="true">' +
-    chapters.map((chapter, index) => '<div class="story-photo' + (index === activeChapter ? ' is-active' : '') + '" data-chapter-photo="' + index + '">' +
-      image(chapter.photo, 'loading="lazy" width="900" height="900"').replace(/alt="[^"]*"/, 'alt=""') + '</div>').join('') +
-    '</div><div class="story-copy"><h2 id="story-title">The story behind B’anne.</h2><div class="story-tabs" role="tablist" aria-label="Our story">' +
-    chapters.map((chapter, index) => '<button type="button" role="tab" id="chapter-' + index + '" aria-controls="chapter-panel" aria-selected="' + (index === activeChapter) +
-      '" tabindex="' + (index === activeChapter ? 0 : -1) + '" data-chapter="' + index + '"><span class="story-word" lang="' + (index === 3 ? 'ja' : index === 2 ? 'fr' : 'en') + '">' +
-      esc(chapter.word) + '</span><span class="story-label">' + esc(chapter.label) + '</span></button>').join('') +
-    '</div><p class="story-text" id="chapter-panel" role="tabpanel" aria-labelledby="chapter-' + activeChapter + '" aria-live="polite">' + esc(chapters[activeChapter].text) + '</p>' +
-    '<a class="story-link" href="' + url('/menu', 'group=bread') + '">Browse the breads ' + arrow + '</a></div></div></section>';
-}
-
-function hookStory() {
-  const story = main.querySelector('.story');
-  if (!story) return;
-  const tabs = [...story.querySelectorAll('[data-chapter]')];
-  const show = (index, focus) => {
-    activeChapter = index;
-    tabs.forEach((tab, i) => { tab.setAttribute('aria-selected', String(i === index)); tab.tabIndex = i === index ? 0 : -1; });
-    story.querySelectorAll('[data-chapter-photo]').forEach((photo) => photo.classList.toggle('is-active', Number(photo.dataset.chapterPhoto) === index));
-    const panel = story.querySelector('.story-text');
-    panel.textContent = chapters[index].text;
-    panel.setAttribute('aria-labelledby', 'chapter-' + index);
-    if (focus) tabs[index].focus();
-  };
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => show(Number(tab.dataset.chapter)));
-    tab.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') show(Number(tab.dataset.chapter)); });
-  });
-  story.querySelector('.story-tabs').addEventListener('keydown', (event) => {
-    const move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-    if (!move) return;
-    event.preventDefault();
-    show((activeChapter + move + tabs.length) % tabs.length, true);
-  });
+  return '<section class="story" id="story" aria-labelledby="story-title"><div class="page-width story-inner">' +
+    '<figure class="story-photo">' + image({ src: '/assets/storefront.webp', alt: 'The navy B’anne storefront on Jackson Street' }, 'loading="lazy" width="1140" height="900"') +
+    '<figcaption>224 Jackson Street, Japantown</figcaption></figure><div class="story-copy"><h2 id="story-title">Our story</h2>' +
+    '<p>B’anne is Edith Pietkiewicz’s bakery. She trained at the San Francisco Baking Institute, and the sourdough starter behind every loaf has been going since 2015.</p>' +
+    '<p>The name is B for baker and Anne, her middle name. In French a banne is a shop awning. Say it out loud and it sounds like pan, the Japanese word for bread, which suits a bakery in Japantown.</p>' +
+    '<a href="' + url('/menu', 'group=bread') + '">See the breads ' + arrow + '</a></div></div></section>';
 }
 
 // Hovering a counter card flips through what is in that group.
@@ -426,45 +384,105 @@ function itemRow(item, editable = true) {
     '</strong><span>' + money(item.cents) + '</span></div>' + controls + '</div>';
 }
 
-function menuCard(item) {
-  const price = item.soldOut ? 'Sold out' : item.cents === null ? 'Price to confirm' : money(item.cents);
-  return '<article class="menu-card' + (item.photo ? '' : ' no-photo') + (item.soldOut ? ' is-sold' : '') + '"><div class="menu-card-art">' +
-    (item.photo ? itemPhoto(item) : '<span aria-hidden="true">' + esc(item.name) + '</span>') + '</div><div class="menu-card-body"><h3>' + esc(item.name) +
-    '</h3><span class="menu-card-price">' + esc(price) + '</span></div>' + (item.soldOut ? '' :
-    '<a class="menu-card-order" href="' + orderUrl + '" aria-label="Order ' + esc(item.name) + ' on SpotOn">Order ' + arrow + '</a>') + '</article>';
+// The menu page copies the bakery’s printed sheets: same groups, same band colours, same order.
+const sheets = {
+  bread: { title: 'Breads', tab: '#a9d4d1', pdf: 'https://www.bannebakery.com/wp-content/uploads/Banne-Bread-Menu_82626.pdf' },
+  pastry: { title: 'Pastries', tab: '#e09aa6', pdf: 'https://www.bannebakery.com/wp-content/uploads/Banne-Pastries-Menu-_72926.pdf',
+    sections: [['Tarts', /tart/], ['Galettes', /galette/], ['Cookies', /cookie/]] },
+  lunch: { title: 'Sandwiches', tab: '#a9d4d1', pdf: 'https://www.bannebakery.com/wp-content/uploads/Banne-Sandwich-Menu_81926.pdf' },
+  drinks: { title: 'Drinks', tab: '#a9d4d1', pdf: 'https://www.bannebakery.com/wp-content/uploads/Banne-Menu_Drinks.pdf' }
+};
+// Ingredients as printed on the sandwich menu.
+const ingredients = {
+  vegetarian: 'House Baguette, Brie, Fig Jam, Baby Arugula, Balsamic Vinegar, Black Pepper',
+  'salami-swiss': 'House Baguette, Euro Butter, Salami, Swiss Cheese, Pickles',
+  prosciutto: 'House Baguette, Prosciutto, Brie, Herb Butter, Fig Jam, Baby Arugula, Black Pepper',
+  'ham-havarti': 'House Baguette, Ham, Havarti Cheese, Salted Butter, Tomato, Romaine Lettuce',
+  'turkey-cheddar': 'House Ciabatta, Turkey, Cheddar Cheese, Mayonnaise, Shredded Lettuce, Tomato',
+  'chicken-pesto': 'House Ciabatta, House Made Pesto Mayo, Chicken, Fresh Mozzarella, Tomato, Arugula. Made to order and served warm.'
+};
+const inkLogo = '<img src="' + asset('/assets/logo-ink.svg') + '" alt="B’anne Japantown" width="215" height="74">';
+
+function paperItem(item) {
+  const price = item.cents === null ? '' : money(item.cents);
+  const note = ingredients[item.id];
+  return '<li><button type="button" class="paper-item' + (item.soldOut ? ' is-sold' : '') + '"' +
+    (item.photo ? ' data-photo="' + item.id + '" aria-pressed="false"' : ' tabindex="-1"') + '><b>' + esc(item.name) + '</b>' +
+    (price ? '<span class="price">' + price + '</span>' : '') + (item.soldOut ? '<span class="sold">Sold out today</span>' : '') +
+    (item.photo ? '<span class="cam">photo</span>' : '') + (note ? '<small>' + esc(note) + '</small>' : '') + '</button>' +
+    (item.photo ? image(item.photo, 'loading="lazy" class="paper-inline-photo" width="600" height="600"') : '') + '</li>';
+}
+
+function paperSheet(group, selected) {
+  const sheet = sheets[group.id];
+  const items = content.items.filter((item) => item.group === group.id);
+  const rest = items.filter((item) => !(sheet.sections || []).some(([, rule]) => rule.test(item.id)));
+  return '<article class="paper" id="sheet-' + group.id + '" role="tabpanel" aria-labelledby="tab-' + group.id + '" data-menu-group="' + group.id +
+    '" style="--tab:' + sheet.tab + '"' + (selected ? '' : ' hidden') + '><div class="paper-band">' + inkLogo + '</div><div class="paper-body"><h2>' + sheet.title + '</h2>' +
+    '<ul class="paper-list">' + rest.map(paperItem).join('') + '</ul>' +
+    (sheet.sections || []).map(([title, rule]) => {
+      const list = items.filter((item) => rule.test(item.id));
+      return list.length ? '<h3>' + title + '</h3><ul class="paper-list">' + list.map(paperItem).join('') + '</ul>' : '';
+    }).join('') +
+    '<div class="paper-foot">' + orderLink('Order for pickup') + '<a href="' + sheet.pdf + '">Printable menu (PDF)</a></div></div></article>';
 }
 
 function menu() {
-  const selected = groups.find((group) => group.id === params.get('group'));
-  const filters = [{ id: '', name: 'All' }, ...groups];
-  return '<div class="page-width subpage"><header class="page-heading"><h1>At the counter.</h1><p>Bread, pastries, lunch, and drinks from B’anne Bakery.</p></header>' +
-    '<nav class="group-nav" aria-label="Menu categories">' + filters.map(({ id, name }) =>
-      '<a data-filter="' + id + '" href="' + url('/menu', id ? 'group=' + id : '') + '"' +
-      (id === (selected?.id || '') ? ' aria-current="page"' : '') + '>' + esc(name) + '</a>').join('') + '</nav>' +
-    '<div id="menu-sections">' + groups.map((group) => '<section class="menu-section" data-menu-group="' + group.id + '"' +
-      (selected && selected.id !== group.id ? ' hidden' : '') + '><div class="menu-group-title"><h2>' + esc(group.name) +
-      '</h2><span>' + esc(group.detail) + '</span></div><div class="menu-items">' +
-      content.items.filter((item) => item.group === group.id).map(menuCard).join('') +
-      '</div></section>').join('') + '</div>' +
-    '<div class="menu-order-note"><p>Orders go through B’anne’s SpotOn page, for pickup at 224 Jackson Street.</p>' + orderLink('Start an order') + '</div></div>';
+  const selected = groups.find((group) => group.id === params.get('group')) || groups[0];
+  const lead = content.items.find((item) => item.group === selected.id && item.photo);
+  return '<div class="page-width paper-page"><header><h1>Menu</h1><p>The same sheets you’ll find on the counter. Tap an item with a photo to see it.</p></header>' +
+    '<div class="paper-layout"><div><div class="paper-tabs" role="tablist" aria-label="Menus">' + groups.map((group) =>
+      '<button type="button" role="tab" id="tab-' + group.id + '" aria-controls="sheet-' + group.id + '" aria-selected="' + (group.id === selected.id) +
+      '" tabindex="' + (group.id === selected.id ? 0 : -1) + '" data-sheet="' + group.id + '" style="--tab:' + sheets[group.id].tab + '">' + esc(sheets[group.id].title) + '</button>').join('') +
+    '</div><div class="paper-stack">' + groups.map((group) => paperSheet(group, group.id === selected.id)).join('') + '</div></div>' +
+    '<aside class="paper-aside" aria-live="polite"><div class="paper-photo">' + (lead ? itemPhoto(lead) : '') + '</div><p>' +
+    (lead ? '<b>' + esc(lead.name) + '</b> ' + money(lead.cents) : '') + '</p></aside></div></div>';
+}
+
+function hookMenu() {
+  const tabs = [...main.querySelectorAll('[data-sheet]')];
+  if (!tabs.length) return;
+  const aside = main.querySelector('.paper-aside');
+  const show = (item) => {
+    if (!item?.photo) return;
+    aside.querySelector('.paper-photo').innerHTML = itemPhoto(item);
+    aside.querySelector('p').innerHTML = '<b>' + esc(item.name) + '</b> ' + (item.cents === null ? '' : money(item.cents));
+  };
+  const pick = (id, focus) => {
+    tabs.forEach((tab) => { const on = tab.dataset.sheet === id; tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; if (on && focus) tab.focus(); });
+    main.querySelectorAll('.paper').forEach((sheet) => {
+      const on = sheet.dataset.menuGroup === id;
+      sheet.hidden = !on;
+      if (on) { sheet.classList.remove('is-turning'); void sheet.offsetWidth; sheet.classList.add('is-turning'); }
+    });
+    show(content.items.find((item) => item.group === id && item.photo));
+    history.replaceState(history.state, '', url('/menu', 'group=' + id));
+  };
+  tabs.forEach((tab) => tab.addEventListener('click', () => pick(tab.dataset.sheet)));
+  main.querySelector('.paper-tabs').addEventListener('keydown', (event) => {
+    const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!move) return;
+    const index = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+    pick(tabs[(index + move + tabs.length) % tabs.length].dataset.sheet, true);
+  });
+  const stack = main.querySelector('.paper-stack');
+  stack.addEventListener('pointerover', (event) => {
+    const row = event.target.closest('[data-photo]');
+    if (row && event.pointerType === 'mouse') show(content.items.find((item) => item.id === row.dataset.photo));
+  });
+  stack.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-photo]');
+    if (!row) return;
+    const open = row.getAttribute('aria-pressed') !== 'true';
+    stack.querySelectorAll('[data-photo][aria-pressed="true"]').forEach((other) => other.setAttribute('aria-pressed', 'false'));
+    row.setAttribute('aria-pressed', String(open));
+    show(content.items.find((item) => item.id === row.dataset.photo));
+  });
 }
 
 function filterMenu() {
-  const selected = groups.find((group) => group.id === params.get('group'));
-  main.querySelectorAll('[data-filter]').forEach((link) => {
-    if (link.dataset.filter === (selected?.id || '')) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  });
-  main.querySelectorAll('[data-menu-group]').forEach((section) => {
-    section.hidden = Boolean(selected && selected.id !== section.dataset.menuGroup);
-  });
-  const current = main.querySelector('[data-filter][aria-current="page"]');
-  if (!current) return;
-  const nav = current.parentElement;
-  const rail = nav.getBoundingClientRect();
-  const item = current.getBoundingClientRect();
-  if (item.right > rail.right) nav.scrollLeft += item.right - rail.right + 8;
-  else if (item.left < rail.left) nav.scrollLeft -= rail.left - item.left + 8;
+  const id = (groups.find((group) => group.id === params.get('group')) || groups[0]).id;
+  main.querySelector('[data-sheet="' + id + '"]')?.click();
 }
 
 function visit() {
@@ -640,9 +658,9 @@ export function renderStatic(destination) {
 }
 
 function connectPage() {
-  if (page === 'home') { hookHero(); hookReels(); hookStory(); hookCounter(); }
+  if (page === 'home') { hookHero(); hookReels(); hookCounter(); }
   if (page === 'order') hookCheckout();
-  if (page === 'menu') filterMenu();
+  if (page === 'menu') hookMenu();
 }
 
 function drawPage() {
