@@ -64,7 +64,7 @@ function image(photo, attrs = '') {
   return '<img src="' + esc(asset(photo.src)) + '" alt="' + esc(photo.alt) + '" ' + attrs + '>';
 }
 
-const logo = '<img src="' + asset('/assets/logo.svg') + '" alt="B’anne Bakery" width="150" height="53">';
+const logo = '<img src="' + asset('/assets/logo.svg') + '" alt="B’anne Bakery" width="215" height="74">';
 const count = () => [...cart.values()].reduce((n, quantity) => n + quantity, 0);
 const orderLink = (label = 'Order pickup') => '<a class="button" href="' + url('/order') + '">' + label + arrow + '</a>';
 const phone = '<a href="tel:' + shop.tel + '">' + shop.phone + '</a>';
@@ -110,12 +110,13 @@ const caseItems = {
   '/assets/case-batard.webp': 'batard'
 };
 
-function groupPhoto(group) {
-  const display = { bread: 'batard', pastry: 'fruit-tart', lunch: 'salami-swiss', drinks: 'latte' }[group.id];
-  const original = content.items.find(({ id }) => id === display)?.photo;
-  const bakeryPhoto = seed.items.find(({ id }) => id === display)?.photo;
+const groupSamples = { bread: 'batard', pastry: 'fruit-tart', lunch: 'salami-swiss', drinks: 'latte' };
+
+function groupPhoto(id) {
+  const original = content.items.find((item) => item.id === id)?.photo;
+  const bakeryPhoto = seed.items.find((item) => item.id === id)?.photo;
   const photo = original && original.src !== bakeryPhoto?.src ? original :
-    { src: '/assets/case-' + display + '.webp', alt: bakeryPhoto?.alt || group.alt };
+    { src: '/assets/case-' + id + '.webp', alt: bakeryPhoto?.alt || '' };
   return image(photo, 'loading="lazy" width="340" height="340"');
 }
 
@@ -124,41 +125,56 @@ function helpLink() {
 }
 
 function menuIndex() {
-  return '<div class="menu-index">' + groups.map((group) =>
-    '<a class="counter-item" href="' + url('/menu', 'group=' + group.id) + '">' + groupPhoto(group) +
-    '<span class="counter-caption"><span><strong>' + esc(group.name) + '</strong><small>' + esc(group.detail) +
-    '</small></span>' + arrow + '</span></a>').join('') + '</div>';
+  return '<div class="menu-index">' + groups.map((group) => {
+    const id = groupSamples[group.id];
+    const item = content.items.find((entry) => entry.id === id);
+    const line = item.soldOut ? 'Sold out' : money(item.cents);
+    return '<a class="counter-item" href="' + url('/menu', 'group=' + group.id) + '"><span class="counter-art">' + groupPhoto(id) +
+      '</span><span class="counter-caption"><strong>' + esc(group.name) + '</strong>' + arrow +
+      '</span><span class="counter-spec"><small>' + esc(item.name) + '</small><small>' + esc(line) + '</small></span></a>';
+  }).join('') + '</div>';
 }
 
 function renderHeroImage() {
   const stage = main.querySelector('#hero-image');
   if (!stage) return;
-  const photo = content.photos[activePhoto];
-  const product = content.items.find(({ id }) => id === caseItems[photo.src]);
-  stage.classList.toggle('is-cutout', photo.src.startsWith('/assets/case-'));
-  stage.innerHTML = image(photo, 'width="600" height="480" fetchpriority="high" draggable="false"');
+  const positions = [activePhoto, (activePhoto + 1) % content.photos.length];
+  const photos = positions.map((index) => content.photos[index]);
+  const labels = ['#hero-caption', '#companion-caption'];
+  [stage, main.querySelector('#hero-companion')].forEach((well, index) => {
+    const photo = photos[index];
+    const product = content.items.find(({ id }) => id === caseItems[photo.src]);
+    well.classList.toggle('is-cutout', photo.src.startsWith('/assets/case-'));
+    well.innerHTML = image(photo, 'width="720" height="520" ' + (index === 0 ? 'fetchpriority="high" ' : '') + 'draggable="false"');
+    well.parentElement.hidden = index === 1 && content.photos.length === 1;
+    const price = product?.soldOut ? 'Sold out' : product ? money(product.cents) : '';
+    main.querySelector(labels[index]).innerHTML =
+      '<span>' + esc(product?.name || photo.alt) + '</span>' + (price ? '<span>' + esc(price) + '</span>' : '');
+  });
+  main.querySelector('.hero-stage').classList.toggle('is-single', content.photos.length === 1);
   main.querySelectorAll('[data-slide]').forEach((button) =>
     button.setAttribute('aria-pressed', String(Number(button.dataset.slide) === activePhoto)));
-  const label = main.querySelector('#hero-caption');
-  const price = product?.soldOut ? 'Sold out' : product ? money(product.cents) : '';
-  label.innerHTML = '<span>' + esc(product?.name || photo.alt) + '</span>' + (price ? '<span>' + esc(price) + '</span>' : '');
 }
 
 function home() {
-  return '<section class="page-width home-hero" aria-label="B’anne Bakery in Japantown">' +
-    '<div class="hero-stage"><figure class="hero-figure"><div class="hero-image" id="hero-image"></div>' +
+  return '<section class="home-hero" aria-label="B’anne Bakery in Japantown"><div class="page-width hero-inner">' +
+    '<div class="hero-stage"><div class="hero-heading"><p class="location">224 Jackson Street · San Jose</p>' +
+    '<div class="hero-wordmark">' + logo + '</div><h1>' +
+    esc(content.title).replaceAll('\n', ' ') + '</h1><p class="hero-intro">' + esc(content.intro) + '</p>' + orderLink() + '</div>' +
+    '<figure class="hero-figure hero-primary"><div class="hero-image" id="hero-image"></div>' +
     '<figcaption id="hero-caption" class="hero-caption" aria-live="polite"></figcaption></figure>' +
-    '<div class="hero-heading"><p class="location">Japantown · San Jose</p>' +
-    '<h1>' + esc(content.title).split('\n').map((line) => '<span>' + line + '</span>').join(' ') +
-    '</h1><p class="hero-intro">' + esc(content.intro) + '</p>' + orderLink() + '</div></div>' +
-    '<div class="hero-label"><div class="photo-picker" role="group" aria-label="Bakery photos">' + content.photos.map((photo, index) =>
-    '<button type="button" data-slide="' + index + '" aria-label="Show ' + esc(photo.alt) + '" aria-pressed="false"></button>').join('') +
-    '</div><a href="' + url('/visit') + '">' + esc(hoursSummary()) + '</a><a class="hero-address" href="' + shop.maps +
-    '">224 Jackson Street ' + arrow + '</a></div></section>' +
-    '<section class="page-width counter"><div class="section-heading"><h2>From the counter.</h2><a href="' + url('/menu') + '">See the full menu ' +
-    arrow + '</a></div>' + menuIndex() + '</section>' +
+    '<figure class="hero-figure hero-secondary"><div class="hero-image" id="hero-companion"></div>' +
+    '<figcaption id="companion-caption" class="hero-caption"></figcaption></figure></div>' +
+    '<div class="hero-label"><div class="photo-picker" role="group" aria-label="Bakery photos"' + (content.photos.length < 2 ? ' hidden' : '') +
+    '>' + content.photos.map((photo, index) =>
+      '<button type="button" data-slide="' + index + '" aria-label="Show ' + esc(photo.alt) +
+      '" aria-pressed="false">' + esc(photo.alt) + '</button>').join('') + '</div><a class="hero-hours" href="' + url('/visit') + '">' +
+    esc(hoursSummary()) + '</a></div></div></section>' +
+    '<section class="counter"><div class="page-width"><div class="section-heading"><h2>At the counter</h2><a href="' +
+    url('/menu') + '">See the full menu ' + arrow + '</a></div>' + menuIndex() + '</div></section>' +
     '<section class="page-width feature"><div class="feature-inside">' + image(content.featurePhoto, 'loading="lazy" width="870" height="818"') +
-    '<div><h2>' + esc(content.featureTitle) + '</h2><p>' + esc(content.featureText) + '</p><a href="' + url('/menu', 'group=bread') +
+    '<div><p class="location">B’anne’s bread</p><h2>' + esc(content.featureTitle) +
+    '</h2><p>' + esc(content.featureText) + '</p><a href="' + url('/menu', 'group=bread') +
     '">Browse the breads ' + arrow + '</a></div></div></section>' +
     '<section class="page-width home-visit"><div><h2>' + esc(content.visitTitle) + '</h2><p>' + address + '</p>' + phone +
     '</div><a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></section>';
@@ -171,13 +187,17 @@ function stepPhoto(direction) {
 
 function hookHero() {
   renderHeroImage();
-  const figure = main.querySelector('.hero-figure');
+  const figure = main.querySelector('.hero-stage');
   const controls = main.querySelector('.photo-picker');
-  let start = 0;
-  figure.addEventListener('pointerdown', (event) => { start = event.clientX; });
+  let start;
+  figure.addEventListener('pointerdown', (event) => {
+    if (event.isPrimary && event.target.closest('.hero-figure')) start = event.clientX;
+  });
+  figure.addEventListener('pointercancel', () => { start = undefined; });
   figure.addEventListener('pointerup', (event) => {
-    const movement = event.clientX - start;
-    if (Math.abs(movement) > 40) stepPhoto(movement < 0 ? 1 : -1);
+    const distance = event.clientX - start;
+    if (event.isPrimary && Math.abs(distance) > 40) stepPhoto(distance < 0 ? 1 : -1);
+    start = undefined;
   });
   controls.addEventListener('keydown', (event) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
