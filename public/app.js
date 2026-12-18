@@ -161,18 +161,12 @@ const reels = [
 ];
 
 function reelSection() {
-  return '<section class="reels" aria-labelledby="reels-title"><div class="reels-card"><header class="reels-head"><div><h2 id="reels-title">Made this morning on Jackson Street.</h2>' +
-    '<p>Short clips from the kitchen, from our Instagram.</p></div><div class="reels-nav"><button type="button" data-reels="-1" aria-label="Previous videos">←</button>' +
-    '<button type="button" data-reels="1" aria-label="Next videos">→</button></div></header><div class="reels-track" tabindex="0" aria-label="Bakery videos, scroll sideways for more">' +
-    reels.map((reel) => {
-      const product = reel.item && content.items.find(({ id }) => id === reel.item);
-      const price = product ? (product.soldOut ? 'Sold out' : product.cents === null ? '' : money(product.cents)) : '';
-      return '<figure class="reel"><div class="reel-frame"><video muted loop playsinline preload="none" poster="' + asset('/assets/video/' + reel.file + '.webp') +
-        '" aria-label="Video: ' + esc(reel.title) + '"><source src="' + asset('/assets/video/' + reel.file + '.mp4') + '" type="video/mp4"></video>' +
-        '<button type="button" class="reel-toggle" data-reel aria-pressed="false" aria-label="Play ' + esc(reel.title) + '"></button></div><figcaption class="line">' +
-        '<span class="line-name">' + (product ? '<a href="' + url('/menu', 'group=' + product.group) + '">' + esc(reel.title) + '</a>' : esc(reel.title)) + '</span>' +
-        (price ? '<span class="line-dots" aria-hidden="true"></span><span class="line-price">' + esc(price) + '</span>' : '') + '</figcaption></figure>';
-    }).join('') + '</div><footer class="reels-foot"><a href="' + shop.instagram + '">Follow @banne.sj on Instagram ' + arrow + '</a></footer></div></section>';
+  return '<section class="reels" aria-labelledby="reels-title"><div class="reels-head"><h2 id="reels-title">From the kitchen</h2>' +
+    '<a href="' + shop.instagram + '">@banne.sj</a></div><div class="reels-track" tabindex="0" aria-label="Bakery videos">' +
+    reels.map((reel) => '<figure class="reel"><div class="reel-frame"><video muted loop playsinline preload="none" poster="' + asset('/assets/video/' + reel.file + '.webp') +
+      '" aria-label="Video: ' + esc(reel.title) + '"><source src="' + asset('/assets/video/' + reel.file + '.mp4') + '" type="video/mp4"></video>' +
+      '<button type="button" class="reel-toggle" data-reel aria-pressed="false" aria-label="Play ' + esc(reel.title) + '"></button></div>' +
+      '<figcaption>' + esc(reel.title) + '</figcaption></figure>').join('') + '</div></section>';
 }
 
 function hookReels() {
@@ -197,10 +191,6 @@ function hookReels() {
     videos.forEach((video) => watch.observe(video));
   }
   const track = main.querySelector('.reels-track');
-  main.querySelectorAll('[data-reels]').forEach((button) => button.addEventListener('click', () => {
-    const step = track.querySelector('.reel').offsetWidth + 16;
-    track.scrollBy({ left: Number(button.dataset.reels) * step * 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }));
   track.addEventListener('click', (event) => {
     const button = event.target.closest('[data-reel]');
     if (!button) return;
