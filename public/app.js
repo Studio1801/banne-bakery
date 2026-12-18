@@ -161,18 +161,18 @@ const reels = [
 ];
 
 function reelSection() {
-  return '<section class="reels" aria-labelledby="reels-title"><div class="page-width reels-head"><h2 id="reels-title">Made this morning on Jackson Street.</h2>' +
-    '<div class="reels-nav"><a href="' + shop.instagram + '">More on Instagram ' + arrow + '</a><button type="button" data-reels="-1" aria-label="Previous videos">←</button>' +
-    '<button type="button" data-reels="1" aria-label="Next videos">→</button></div></div><div class="reels-track" tabindex="0" aria-label="Bakery videos, scroll sideways for more">' +
+  return '<section class="reels" aria-labelledby="reels-title"><div class="reels-card"><header class="reels-head"><div><h2 id="reels-title">Made this morning on Jackson Street.</h2>' +
+    '<p>Short clips from the kitchen, from our Instagram.</p></div><div class="reels-nav"><button type="button" data-reels="-1" aria-label="Previous videos">←</button>' +
+    '<button type="button" data-reels="1" aria-label="Next videos">→</button></div></header><div class="reels-track" tabindex="0" aria-label="Bakery videos, scroll sideways for more">' +
     reels.map((reel) => {
       const product = reel.item && content.items.find(({ id }) => id === reel.item);
       const price = product ? (product.soldOut ? 'Sold out' : product.cents === null ? '' : money(product.cents)) : '';
       return '<figure class="reel"><div class="reel-frame"><video muted loop playsinline preload="none" poster="' + asset('/assets/video/' + reel.file + '.webp') +
         '" aria-label="Video: ' + esc(reel.title) + '"><source src="' + asset('/assets/video/' + reel.file + '.mp4') + '" type="video/mp4"></video>' +
-        '<button type="button" class="reel-toggle" data-reel aria-pressed="false" aria-label="Play ' + esc(reel.title) + '"></button></div><figcaption><span>' +
-        (product ? '<a href="' + url('/menu', 'group=' + product.group) + '">' + esc(reel.title) + '</a>' : esc(reel.title)) + '</span>' +
-        (price ? '<span>' + esc(price) + '</span>' : '') + '</figcaption></figure>';
-    }).join('') + '</div></section>';
+        '<button type="button" class="reel-toggle" data-reel aria-pressed="false" aria-label="Play ' + esc(reel.title) + '"></button></div><figcaption class="line">' +
+        '<span class="line-name">' + (product ? '<a href="' + url('/menu', 'group=' + product.group) + '">' + esc(reel.title) + '</a>' : esc(reel.title)) + '</span>' +
+        (price ? '<span class="line-dots" aria-hidden="true"></span><span class="line-price">' + esc(price) + '</span>' : '') + '</figcaption></figure>';
+    }).join('') + '</div><footer class="reels-foot"><a href="' + shop.instagram + '">Follow @banne.sj on Instagram ' + arrow + '</a></footer></div></section>';
 }
 
 function hookReels() {
