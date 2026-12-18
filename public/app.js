@@ -320,10 +320,17 @@ function home() {
     '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
     reelSection() + splitSection() +
     '<div class="home-visit-wrap"><section class="page-width home-visit"><div class="home-visit-lead"><h2>' + esc(content.visitTitle) + '</h2>' +
-    '<a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div>' +
+    '<a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div>' + mapFrame() +
     '<dl class="visit-facts"><div><dt>Address</dt><dd>' + address + '</dd></div>' +
     '<div><dt>Open</dt><dd>' + esc(hoursSummary()).replace(' · ', ', ') + '</dd></div>' +
     '<div><dt>Call</dt><dd>' + phone + '</dd></div></dl></section></div>';
+}
+
+// Google Maps embed for the bakery's address, kept in sync with the business details.
+function mapFrame() {
+  const query = encodeURIComponent('B’anne Bakery, ' + shop.street + ', ' + shop.city);
+  return '<div class="home-map"><iframe src="https://www.google.com/maps?q=' + query + '&amp;z=16&amp;output=embed" title="Map of B’anne Bakery on Jackson Street" ' +
+    'loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>';
 }
 
 function stepPhoto(direction) {
