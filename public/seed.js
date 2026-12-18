@@ -59,11 +59,11 @@ export const seed = {
   featureText: 'Naturally fermented loaves are at the heart of B’anne. Pick up a boule for the table or a pastry for the walk home.',
   visitTitle: 'See you on Jackson Street.',
   photos: [
-    { src: '/assets/bread-table.webp', alt: 'Sourdough, baguettes and other breads from B’anne Bakery' },
-    { src: '/assets/hands.webp', alt: 'Hands shaping dough at B’anne Bakery' },
-    { src: '/assets/sourdough-shelf.webp', alt: 'Sourdough loaves on the bakery shelves' }
+    { src: '/assets/case-croissant.webp', alt: 'Croissant' },
+    { src: '/assets/case-yuzu.webp', alt: 'Yuzu Tart' },
+    { src: '/assets/case-batard.webp', alt: 'Sourdough Batard' }
   ],
-  featurePhoto: { src: '/assets/boule.webp', alt: 'A B’anne baker holding a sourdough boule' },
+  featurePhoto: { src: '/assets/chocolate-loaf.webp', alt: 'A slice of B’anne’s chocolate chocolate chip sourdough' },
   visitPhoto: { src: '/assets/counter.webp', alt: 'The B’anne Bakery pastry counter on Jackson Street' },
   hours: [['08:00', '14:00'], null, null, null, ['08:00', '14:00'], ['08:00', '14:00'], ['08:00', '14:00']],
   exceptions: {

@@ -104,9 +104,19 @@ function itemPhoto(item) {
   return image(item.photo, 'loading="lazy" width="600" height="338"');
 }
 
+const caseItems = {
+  '/assets/case-croissant.webp': 'croissant',
+  '/assets/case-yuzu.webp': 'yuzu',
+  '/assets/case-batard.webp': 'batard'
+};
+
 function groupPhoto(group) {
-  const picked = content.items.find(({ id }) => id === group.photo)?.photo;
-  return image(picked || { src: '/assets/' + group.photo + '.webp', alt: group.alt }, 'loading="lazy" width="600" height="338"');
+  const display = { bread: 'batard', pastry: 'fruit-tart', lunch: 'salami-swiss', drinks: 'latte' }[group.id];
+  const original = content.items.find(({ id }) => id === display)?.photo;
+  const bakeryPhoto = seed.items.find(({ id }) => id === display)?.photo;
+  const photo = original && original.src !== bakeryPhoto?.src ? original :
+    { src: '/assets/case-' + display + '.webp', alt: bakeryPhoto?.alt || group.alt };
+  return image(photo, 'loading="lazy" width="340" height="340"');
 }
 
 function helpLink() {
@@ -123,28 +133,58 @@ function menuIndex() {
 function renderHeroImage() {
   const stage = main.querySelector('#hero-image');
   if (!stage) return;
-  stage.innerHTML = image(content.photos[activePhoto], 'width="1600" height="560" fetchpriority="high"');
+  const photo = content.photos[activePhoto];
+  const product = content.items.find(({ id }) => id === caseItems[photo.src]);
+  stage.classList.toggle('is-cutout', photo.src.startsWith('/assets/case-'));
+  stage.innerHTML = image(photo, 'width="600" height="480" fetchpriority="high" draggable="false"');
   main.querySelectorAll('[data-slide]').forEach((button) =>
     button.setAttribute('aria-pressed', String(Number(button.dataset.slide) === activePhoto)));
-  main.querySelector('#hero-caption').textContent = content.photos[activePhoto].alt;
+  const label = main.querySelector('#hero-caption');
+  const price = product?.soldOut ? 'Sold out' : product ? money(product.cents) : '';
+  label.innerHTML = '<span>' + esc(product?.name || photo.alt) + '</span>' + (price ? '<span>' + esc(price) + '</span>' : '');
 }
 
 function home() {
-  return '<section class="page-width home-hero"><div class="hero-heading"><div><p class="location">Japantown · San Jose</p><h1>' +
-    esc(content.title).split('\n').map((line, index) => index ? '<em>' + line + '</em>' : '<span>' + line + '</span>').join('') +
-    '</h1></div><div class="hero-info"><p>' + esc(content.intro) + '</p>' + orderLink() + '</div></div>' +
-    '<figure class="hero-figure"><div class="hero-image" id="hero-image"></div><figcaption class="hero-label">' +
-    '<div class="photo-picker" role="group" aria-label="Bakery photos">' + content.photos.map((_, index) =>
-    '<button type="button" data-slide="' + index + '" aria-label="Bakery photo ' + (index + 1) + '" aria-pressed="false"></button>').join('') +
-    '<span id="hero-caption" class="visually-hidden" aria-live="polite"></span></div><a href="' + url('/visit') + '">' +
-    esc(hoursSummary()) + '</a><a class="hero-address" href="' + shop.maps + '">224 Jackson Street ' + arrow + '</a></figcaption></figure></section>' +
+  return '<section class="page-width home-hero" aria-label="B’anne Bakery in Japantown">' +
+    '<div class="hero-stage"><figure class="hero-figure"><div class="hero-image" id="hero-image"></div>' +
+    '<figcaption id="hero-caption" class="hero-caption" aria-live="polite"></figcaption></figure>' +
+    '<div class="hero-heading"><p class="location">Japantown · San Jose</p>' +
+    '<h1>' + esc(content.title).split('\n').map((line) => '<span>' + line + '</span>').join(' ') +
+    '</h1><p class="hero-intro">' + esc(content.intro) + '</p>' + orderLink() + '</div></div>' +
+    '<div class="hero-label"><div class="photo-picker" role="group" aria-label="Bakery photos">' + content.photos.map((photo, index) =>
+    '<button type="button" data-slide="' + index + '" aria-label="Show ' + esc(photo.alt) + '" aria-pressed="false"></button>').join('') +
+    '</div><a href="' + url('/visit') + '">' + esc(hoursSummary()) + '</a><a class="hero-address" href="' + shop.maps +
+    '">224 Jackson Street ' + arrow + '</a></div></section>' +
     '<section class="page-width counter"><div class="section-heading"><h2>From the counter.</h2><a href="' + url('/menu') + '">See the full menu ' +
     arrow + '</a></div>' + menuIndex() + '</section>' +
-    '<section class="feature"><div class="page-width feature-inside">' + image(content.featurePhoto, 'loading="lazy" width="870" height="818"') +
+    '<section class="page-width feature"><div class="feature-inside">' + image(content.featurePhoto, 'loading="lazy" width="870" height="818"') +
     '<div><h2>' + esc(content.featureTitle) + '</h2><p>' + esc(content.featureText) + '</p><a href="' + url('/menu', 'group=bread') +
     '">Browse the breads ' + arrow + '</a></div></div></section>' +
     '<section class="page-width home-visit"><div><h2>' + esc(content.visitTitle) + '</h2><p>' + address + '</p>' + phone +
     '</div><a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></section>';
+}
+
+function stepPhoto(direction) {
+  activePhoto = (activePhoto + direction + content.photos.length) % content.photos.length;
+  renderHeroImage();
+}
+
+function hookHero() {
+  renderHeroImage();
+  const figure = main.querySelector('.hero-figure');
+  const controls = main.querySelector('.photo-picker');
+  let start = 0;
+  figure.addEventListener('pointerdown', (event) => { start = event.clientX; });
+  figure.addEventListener('pointerup', (event) => {
+    const movement = event.clientX - start;
+    if (Math.abs(movement) > 40) stepPhoto(movement < 0 ? 1 : -1);
+  });
+  controls.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    stepPhoto(event.key === 'ArrowRight' ? 1 : -1);
+    controls.querySelector('[aria-pressed=true]')?.focus();
+  });
 }
 
 function itemRow(item, editable = true) {
@@ -341,7 +381,7 @@ async function start() {
     '<section class="page-width subpage error-page"><h1>This page is off the menu.</h1><p>Find the bakery, browse the menu, or start a pickup order.</p>' +
     '<a class="button" href="' + url('/') + '">Back to B’anne ' + arrow + '</a></section>' };
   main.innerHTML = render[page]();
-  if (page === 'home') renderHeroImage();
+  if (page === 'home') hookHero();
   if (page === 'order') hookCheckout();
   main.addEventListener('click', (event) => {
     const button = event.target.closest('button');
