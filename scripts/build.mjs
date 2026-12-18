@@ -1,6 +1,7 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { renderStatic } from '../public/app.js';
 import { demoScript } from './demo-bundle.mjs';
+import { build } from 'esbuild';
 
 const pages = { index: 'home', menu: 'menu', order: 'order', visit: 'visit', story: 'story', owner: 'owner', '404': '404' };
 await rm('dist', { recursive: true, force: true });
@@ -23,3 +24,7 @@ const demoHtml = shell
 await Promise.all([
   writeFile('dist/demo.html', demoHtml), writeFile('dist/presentation.js', await demoScript())
 ]);
+
+// Dashboard upload helper, bundled for the browser.
+await build({ entryPoints: ['scripts/blob-entry.js'], bundle: true, format: 'esm', platform: 'browser', minify: true,
+  outfile: 'dist/vendor/blob-upload.js', logLevel: 'warning' });

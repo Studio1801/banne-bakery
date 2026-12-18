@@ -10,6 +10,15 @@ Open the separate `banne-bakery-preview.html` file in a browser. It runs without
 
 For the full app, open a terminal in this folder and run `npm run dev` with Node 22 or later, then visit `http://localhost:4173`. Local development uses files under `.banne-data/` and offers the same demo password unless you set `OWNER_PASSWORD`. This version exercises the server, password session, photo uploads, and order handling. Demo emails are visible under Owner → Incoming orders.
 
+## Website editor (/dashboard)
+
+Open `/dashboard` (also linked as **Owner** in the footer) to change the site without code: home page text and slideshow, videos, the full menu (names, prices, descriptions, sold out), the Our story page, opening and special hours, the Visit page, and business details such as phone and the online ordering link. Press **Save changes** and the site updates straight away.
+
+- Content is saved to `site/content.json` in the project's Vercel Blob store (`BLOB_READ_WRITE_TOKEN`). Photos and videos upload from the browser straight to the same store. Photos are scaled to 2,200 px WebP before upload. Video covers are taken from the clip automatically.
+- Set `OWNER_PASSWORD` in Vercel to turn the editor on. `SESSION_SECRET` is optional when Blob is connected.
+- Locally (`npm run dev`), content and uploads are kept under `.banne-data/` and the password is `banne-demo` unless `OWNER_PASSWORD` is set.
+- Anything not saved yet falls back to the defaults in `public/seed.js`.
+
 ## Vercel setup
 
 Use the Studio 1801 team and the project name `banne-bakery`. Import this folder as the project root. The included configuration sets Framework Preset to Other, Build Command to `npm run build`, and Output Directory to `dist`. Select Node.js 24.x. Vercel serves the `api/index.js` function alongside the generated public pages.

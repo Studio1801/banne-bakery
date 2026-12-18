@@ -2,11 +2,14 @@ import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from
 import * as storage from '../lib/storage.js';
 import { initialSite, photosOf, validateDraft } from '../lib/content.js';
 import { dateLabel, money, newOrder, timeLabel } from '../public/rules.js';
+import * as site from '../lib/site.js';
 
 const cloud = Boolean(process.env.VERCEL);
 const password = process.env.OWNER_PASSWORD || (!cloud ? 'banne-demo' : '');
-const sessionSecret = process.env.SESSION_SECRET || (!cloud ? randomBytes(32).toString('hex') : '');
-const ownerEnabled = Boolean(password && sessionSecret && storage.ready);
+// Without SESSION_SECRET, sessions are signed with a key derived from the Blob token, which only the server holds.
+const sessionSecret = process.env.SESSION_SECRET || (process.env.BLOB_READ_WRITE_TOKEN ?
+  createHash('sha256').update('banne-session:' + process.env.BLOB_READ_WRITE_TOKEN).digest('hex') : !cloud ? randomBytes(32).toString('hex') : '');
+const ownerEnabled = Boolean(password && sessionSecret && (storage.ready || site.backend));
 const requestedLive = process.env.ORDER_MODE === 'live';
 const emailReady = ['RESEND_API_KEY', 'ORDER_FROM_EMAIL', 'STEVE_ORDER_EMAIL'].every((key) => process.env[key]);
 const mode = !storage.ready || (requestedLive && !emailReady) ? 'offline' : requestedLive ? 'live' : 'demo';
@@ -38,7 +41,7 @@ async function body(request, max = 160000) {
   return JSON.parse(text);
 }
 
-async function site() {
+async function siteState() {
   if (!storage.ready) return { raw: null, value: initialSite };
   const { raw, value } = await storage.get('site');
   return { raw, value: value ?? initialSite };
@@ -107,7 +110,7 @@ async function orderRequest(request) {
   const requestHash = digest(JSON.stringify(payload)).toString('hex');
   let entry = await storage.get(key);
   if (!entry.value) {
-    const { raw, value } = await site();
+    const { raw, value } = await siteState();
     const details = newOrder(payload, value.published);
     const order = {
       ...details, token, requestHash, reference: 'BA-' + randomBytes(4).toString('hex').toUpperCase(),
@@ -134,6 +137,19 @@ async function ownerRoute(action, request) {
   }
   if (!signedIn(request)) return fault('Sign in to view the owner page.', 401);
   if (action === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
+  if (action === 'site') return json({ content: await site.loadSite(), backend: site.backend });
+  if (action === 'save') {
+    const input = await body(request, 600000);
+    return json({ content: await site.saveSite(input.content) });
+  }
+  if (action === 'blob-upload') {
+    if (site.backend !== 'blob') return fault('Uploads go through the local server in development.', 409);
+    return json(await site.uploadToken(request, await body(request, 20000)));
+  }
+  if (action === 'media-upload') {
+    const { mime, base64 } = await body(request, 60 * 1024 * 1024);
+    return json({ src: await site.saveLocalMedia(mime, base64) }, 201);
+  }
   if (action === 'orders') return json({ orders: await storage.latestOrders() });
   if (action === 'retry') {
     const { token } = await body(request, 2048);
@@ -152,7 +168,7 @@ async function ownerRoute(action, request) {
     await storage.put('photo-' + id, { mime, base64 });
     return json({ src: '/api/photo?id=' + id }, 201);
   }
-  const { raw, value } = await site();
+  const { raw, value } = await siteState();
   if (action === 'editor') return json(value);
   const input = await body(request);
   if (input.revision !== value.revision) return fault('Another tab saved changes. Reopen the editor and try again.', 409);
@@ -176,7 +192,8 @@ async function ownerRoute(action, request) {
 const actions = {
   content: 'GET', editor: 'GET', orders: 'GET', photo: 'GET',
   order: 'POST', login: 'POST', logout: 'POST', draft: 'POST', publish: 'POST',
-  discard: 'POST', upload: 'POST', retry: 'POST'
+  discard: 'POST', upload: 'POST', retry: 'POST',
+  session: 'GET', site: 'GET', media: 'GET', save: 'POST', 'blob-upload': 'POST', 'media-upload': 'POST'
 };
 
 export default {
@@ -190,17 +207,24 @@ export default {
       (request.headers.has('origin') && request.headers.get('origin') !== url.origin))) return fault('Open the bakery site directly and try again.', 403);
     try {
       if (action === 'content') {
-        const { value } = await site();
+        if (site.backend) return json({ content: await site.loadSite(), mode, draft: false });
+        const { value } = await siteState();
         const draft = url.searchParams.get('draft') === '1';
         if (draft && !signedIn(request)) return fault('Sign in to preview this draft.', 401);
         return json({ content: draft && value.draft ? value.draft : value.published, mode, draft });
+      }
+      if (action === 'session') return json({ enabled: ownerEnabled, signedIn: signedIn(request), backend: site.backend, needsPassword: !password });
+      if (action === 'media') {
+        const file = await site.readLocalMedia(url.searchParams.get('f') || '');
+        if (!file) return fault('File not found.', 404);
+        return new Response(file.bytes, { headers: { 'Content-Type': file.type, 'Cache-Control': 'private, max-age=60' } });
       }
       if (action === 'order') return orderRequest(request).catch(handleError);
       if (action === 'photo') {
         const id = url.searchParams.get('id') || '';
         if (!/^[a-f0-9-]{36}$/i.test(id) || !storage.ready) return fault('Photo not found.', 404);
         if (!signedIn(request)) {
-          const { value } = await site();
+          const { value } = await siteState();
           if (!photosOf(value.published).some(({ src }) => src === '/api/photo?id=' + id)) return fault('Photo not found.', 404);
         }
         const { value } = await storage.get('photo-' + id);

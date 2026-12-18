@@ -80,6 +80,78 @@ export const seed = {
   )
 };
 
+
+// Everything below is editable from /dashboard. Defaults reproduce the site as designed.
+const coffeeIds = ['small-coffee', 'large-coffee', 'espresso', 'americano', 'macchiato', 'cortado', 'cappuccino', 'latte', 'flat-white',
+  'mocha', 'hazelnut-mocha', 'white-mocha', 'caramel-macchiato', 'small-au-lait', 'large-au-lait'];
+const sandwichNotes = {
+  vegetarian: 'House baguette, brie, fig jam, baby arugula, balsamic vinegar, black pepper',
+  'salami-swiss': 'House baguette, Euro butter, salami, Swiss cheese, pickles',
+  prosciutto: 'House baguette, prosciutto, brie, herb butter, fig jam, baby arugula, black pepper',
+  'ham-havarti': 'House baguette, ham, Havarti cheese, salted butter, tomato, romaine lettuce',
+  'turkey-cheddar': 'House ciabatta, turkey, cheddar cheese, mayonnaise, shredded lettuce, tomato',
+  'chicken-pesto': 'House ciabatta, house made pesto mayo, chicken, fresh mozzarella, tomato, arugula. Made to order and served warm.'
+};
+const menuRows = Object.entries(inventory).flatMap(([group, rows]) => rows.map(([id, name, cents]) => ({ id, group, name, cents })));
+const pick = (test) => menuRows.filter(test).map(({ id, name, cents }) => ({ name, cents, note: sandwichNotes[id] || '', soldOut: false }));
+const defaultMenu = [
+  { jump: 'Bread', title: 'Breads', note: '', items: pick((row) => row.group === 'bread') },
+  { jump: 'Pastries', title: 'Pastries', note: '', items: pick((row) => row.group === 'pastry' && !/tart|yuzu|galette|cookie/.test(row.id)) },
+  { jump: '', title: 'Tarts', note: '', items: pick((row) => row.group === 'pastry' && /tart|yuzu/.test(row.id)) },
+  { jump: '', title: 'Galettes', note: '', items: pick((row) => row.group === 'pastry' && /galette/.test(row.id)) },
+  { jump: '', title: 'Cookies', note: '', items: pick((row) => row.group === 'pastry' && /cookie/.test(row.id)) },
+  { jump: 'Sandwiches', title: 'Sandwiches', note: 'On our own baguette and ciabatta.', items: pick((row) => row.group === 'lunch') },
+  { jump: 'Drinks', title: 'Coffee', note: '', items: pick((row) => coffeeIds.includes(row.id)) },
+  { jump: '', title: 'Not coffee', note: '', items: pick((row) => row.group === 'drinks' && !coffeeIds.includes(row.id)) }
+];
+const clip = (file, title) => ({ title, video: '/assets/video/' + file + '.mp4', poster: '/assets/video/' + file + '.webp' });
+
+Object.assign(seed, {
+  business: {
+    street: '224 Jackson Street, Suite 100', city: 'San Jose, CA 95112', phone: '(408) 709-7978',
+    instagram: 'https://www.instagram.com/banne.sj/',
+    orderUrl: 'https://order.spoton.com/so-banne-bakery-24688/san-jose-ca/BL-8969-7892-685F',
+    maps: 'https://www.google.com/maps/search/?api=1&query=B%27anne+Bakery+224+Jackson+Street+San+Jose+CA'
+  },
+  reelsTitle: 'From the kitchen',
+  reels: [
+    clip('strawberry-matcha', 'Strawberry Matcha Latte'), clip('pastries', 'Out of the oven'),
+    clip('tarts-baguette', 'Fruit tarts and baguettes'), clip('chicken-pesto', 'Chicken Pesto'), clip('roast-beef', 'Roast beef sandwich')
+  ],
+  split: {
+    title: 'Baked here, every morning.',
+    text: 'Bread, pastries and sandwiches, made in the building on Jackson Street.',
+    link: 'Our story',
+    photo: { src: '/assets/home-sourdough.webp', alt: 'Sourdough loaves fresh from the oven' }
+  },
+  menu: defaultMenu,
+  menuNote: 'Prices match our online ordering page and may change.',
+  visitIntro: 'Walk in at 224 Jackson Street in Japantown. Bread comes out of the oven through the morning, so the counter looks different at 8:00 am than it does at noon.',
+  visitCaption: 'The counter on a Saturday morning.',
+  story: {
+    title: 'Our story',
+    lede: 'The aroma of baking bread. A wonderful slice of chocolate cake.',
+    intro: 'These are the experiences that take us back to memorable meals and close times with family. They’re also the inspiration for B’anne Japantown.',
+    topPhoto: { src: '/assets/story-edith.webp', alt: 'Edith Pietkiewicz in the B’anne kitchen' },
+    sections: [
+      { heading: 'The baker', photo: null, caption: '',
+        text: 'B’anne Bakery is a woman-owned bakery in the heart of Japantown, San Jose, built from a love of great bread and the craft behind it. Founder Edith Pietkiewicz trained at the renowned San Francisco Baking Institute, where she developed a deep respect for traditional bread baking and the patience it requires.\n\nBefore opening the bakery, Edith spent years refining her craft through early mornings, apprenticeships, and countless hours in a test kitchen perfecting recipes.' },
+      { heading: 'The building', photo: { src: '/assets/story-jackson.webp', alt: 'Jackson Street in Japantown, decades ago, crowded with market stalls' },
+        caption: 'Jackson Street, years ago. The Tsugaru Restaurant sign is on the right.',
+        text: 'Located at 224 Jackson Street, the bakery occupies the former Tsugaru Sushi Restaurant building, originally built in 1939 and previously owned by the Dobashi family. Over the decades, it has been home to a grocery store, a bank, a Japanese restaurant, and finally a bakery, each adding to its rich history.' },
+      { heading: 'The travels', photo: { src: '/assets/story-travels.webp', alt: 'A painted mill sign reading Kunstmühle Jakob Blum' },
+        caption: 'From Edith and Steve’s travels in Europe.',
+        text: 'Inspired by travels through Germany, Austria, France, and Switzerland, Edith and her husband, Steve, explored the heart of European baking culture. In Munich, Edith toured a bakery that milled its own flour and saw the full process, from wheat berries to beautifully baked loaves.\n\nVisits to pastry shops like Ladurée and Pierre Hermé in Paris deepened her appreciation for the artistry and community that bakeries bring. Edith is bringing that same cafe culture and sense of community to San Jose through B’anne Bakery.' },
+      { heading: 'Today', photo: null, caption: '',
+        text: 'Every item at B’anne Bakery is made with high-quality ingredients and care, from flaky pastries to naturally fermented sourdough breads. Inspired by European baking traditions, the bakery offers finely crafted baked goods in a warm, welcoming space for the community to gather and enjoy.' }
+    ],
+    endPhotos: [
+      { src: '/assets/story-boules.webp', alt: 'A pile of B’anne sourdough boules' },
+      { src: '/assets/story-cheese-bread.webp', alt: 'A torn loaf of B’anne cheese bread' }
+    ]
+  }
+});
+
 export const shop = {
   street: '224 Jackson Street, Suite 100',
   city: 'San Jose, CA 95112',

@@ -62,7 +62,7 @@ export async function request(action, payload) {
   return result;
 }
 
-const asset = (path) => portable ? window.banneDemoAsset(path) : path;
+const asset = (path) => portable && String(path).startsWith('/assets/') ? window.banneDemoAsset(path) : path;
 
 function image(photo, attrs = '') {
   if (!photo) return '';
@@ -73,10 +73,20 @@ const logo = '<img src="' + asset('/assets/logo.svg') + '" alt="B’anne Bakery"
 const footerLogo = '<img src="' + asset('/assets/logo-footer.svg') + '" alt="B’anne Bakery" width="215" height="74">';
 const count = () => [...cart.values()].reduce((n, quantity) => n + quantity, 0);
 // Ordering happens on B’anne’s existing SpotOn storefront.
-const orderUrl = shop.currentOrder;
+// Business details come from the dashboard; shop holds the current values.
+let orderUrl = shop.currentOrder;
+let phone = '';
+let address = '';
+function applyBusiness() {
+  const info = { ...seed.business, ...(content.business || {}) };
+  Object.assign(shop, { street: info.street, city: info.city, phone: info.phone, instagram: info.instagram, maps: info.maps,
+    currentOrder: info.orderUrl, tel: '+1' + info.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '') });
+  orderUrl = esc(shop.currentOrder);
+  phone = '<a href="tel:' + esc(shop.tel) + '">' + esc(shop.phone) + '</a>';
+  address = esc(shop.street) + '<br>' + esc(shop.city);
+}
+applyBusiness();
 const orderLink = (label = 'Order pickup') => '<a class="button" href="' + orderUrl + '">' + label + arrow + '</a>';
-const phone = '<a href="tel:' + shop.tel + '">' + shop.phone + '</a>';
-const address = esc(shop.street) + '<br>' + esc(shop.city);
 
 function headerMarkup() {
   const presentation = portable ? '<div class="presentation-banner">Presentation demo <span>Sample orders and edits stay in this browser.</span></div>' : '';
@@ -91,9 +101,9 @@ function headerMarkup() {
 function footerMarkup() {
   return '<footer class="site-footer"><div class="page-width footer-top">' +
     '<a href="' + url('/') + '" class="footer-logo">' + footerLogo + '</a><p>' + address + '</p><p>' + esc(hoursSummary()) + '<br>' + phone +
-    '</p><a href="' + shop.instagram + '">Instagram ' + arrow + '</a></div><div class="page-width footer-end">' +
+    '</p><a href="' + esc(shop.instagram) + '">Instagram ' + arrow + '</a></div><div class="page-width footer-end">' +
     '<span>© B’anne Bakery</span><div><a href="' + shop.privacy + '">Privacy</a> <a href="' + shop.terms +
-    '">Terms</a> <a href="' + url('/owner') + '">Owner</a></div></div></footer>';
+    '">Terms</a> <a href="/dashboard">Owner</a></div></div></footer>';
 }
 
 function hoursSummary() {
@@ -151,27 +161,22 @@ const backdrops = [
   { src: '/assets/hero-baskets.webp', alt: 'Sourdough loaves in woven baskets' },
   { src: '/assets/hero-dough.webp', alt: 'Hands shaping dough on a wooden bench' }
 ];
-// Short clips from B’anne’s Instagram, muted. Items link to the menu when they are on it.
-const reels = [
-  { file: 'strawberry-matcha', title: 'Strawberry Matcha Latte', item: 'strawberry-matcha' },
-  { file: 'pastries', title: 'Out of the oven' },
-  { file: 'tarts-baguette', title: 'Fruit tarts and baguettes' },
-  { file: 'chicken-pesto', title: 'Chicken Pesto', item: 'chicken-pesto' },
-  { file: 'roast-beef', title: 'Roast beef sandwich' }
-];
-
 function splitSection() {
-  return '<section class="split"><div class="split-photo"><img src="' + asset('/assets/home-sourdough.webp') + '" alt="Sourdough loaves fresh from the oven" width="1400" height="1400" loading="lazy">' +
+  const split = content.split;
+  return '<section class="split"><div class="split-photo">' + image(split.photo, 'width="1400" height="1400" loading="lazy"') +
     '<img class="split-mark" src="' + asset('/assets/logo-white.svg') + '" alt="" width="215" height="74"></div>' +
-    '<div class="split-copy"><h2>Baked here, every morning.</h2><p>Bread, pastries and sandwiches, made in the building on Jackson Street.</p>' +
-    '<a class="split-link" href="' + url('/story') + '">Our story ' + arrow + '</a></div></section>';
+    '<div class="split-copy"><h2>' + esc(split.title) + '</h2>' + (split.text ? '<p>' + esc(split.text) + '</p>' : '') +
+    (split.link ? '<a class="split-link" href="' + url('/story') + '">' + esc(split.link) + ' ' + arrow + '</a>' : '') + '</div></section>';
 }
 
 function reelSection() {
-  return '<section class="reels" aria-labelledby="reels-title"><div class="reels-head"><h2 id="reels-title">From the kitchen</h2>' +
-    '<a href="' + shop.instagram + '">@banne.sj</a></div><div class="reels-track" tabindex="0" aria-label="Bakery videos">' +
-    reels.map((reel) => '<figure class="reel"><div class="reel-frame"><video muted loop playsinline preload="none" poster="' + asset('/assets/video/' + reel.file + '.webp') +
-      '" aria-label="Video: ' + esc(reel.title) + '"><source src="' + asset('/assets/video/' + reel.file + '.mp4') + '" type="video/mp4"></video>' +
+  const reels = content.reels.filter((reel) => reel.video);
+  if (!reels.length) return '';
+  const handle = '@' + (shop.instagram.match(/instagram\.com\/([^/?#]+)/)?.[1] || 'instagram');
+  return '<section class="reels" aria-labelledby="reels-title"><div class="reels-head"><h2 id="reels-title">' + esc(content.reelsTitle) + '</h2>' +
+    '<a href="' + esc(shop.instagram) + '">' + esc(handle) + '</a></div><div class="reels-track" tabindex="0" aria-label="Bakery videos">' +
+    reels.map((reel) => '<figure class="reel"><div class="reel-frame"><video muted loop playsinline preload="none" poster="' + esc(asset(reel.poster || '')) +
+      '" aria-label="Video: ' + esc(reel.title) + '"><source src="' + esc(asset(reel.video)) + '"></video>' +
       '<button type="button" class="reel-toggle" data-reel aria-pressed="false" aria-label="Play ' + esc(reel.title) + '"></button></div>' +
       '<figcaption>' + esc(reel.title) + '</figcaption></figure>').join('') + '</div></section>';
 }
@@ -212,22 +217,26 @@ function storyPhoto(src, alt, caption, size) {
   return '<figure class="story-figure">' + image({ src, alt }, 'loading="lazy" ' + size) + (caption ? '<figcaption>' + caption + '</figcaption>' : '') + '</figure>';
 }
 
+function storyText(text) {
+  return String(text || '').split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean).map((part) => '<p>' + esc(part) + '</p>').join('');
+}
+
 function storyPage() {
+  const story = content.story;
+  let flip = false;
   return '<article class="story-page">' +
-    '<header class="page-width story-head"><h1>Our story</h1><p class="story-lede">The aroma of baking bread. A wonderful slice of chocolate cake.</p>' +
-    '<p>These are the experiences that take us back to memorable meals and close times with family. They’re also the inspiration for B’anne Japantown.</p></header>' +
-    '<div class="story-wide">' + storyPhoto('/assets/story-edith.webp', 'Edith Pietkiewicz in the B’anne kitchen', '', 'width="1294" height="690"') + '</div>' +
-    '<section class="page-width story-text"><h2>The baker</h2>' +
-    '<p>B’anne Bakery is a woman-owned bakery in the heart of Japantown, San Jose, built from a love of great bread and the craft behind it. Founder Edith Pietkiewicz trained at the renowned San Francisco Baking Institute, where she developed a deep respect for traditional bread baking and the patience it requires.</p>' +
-    '<p>Before opening the bakery, Edith spent years refining her craft through early mornings, apprenticeships, and countless hours in a test kitchen perfecting recipes.</p></section>' +
-    '<section class="page-width story-split">' + storyPhoto('/assets/story-jackson.webp', 'Jackson Street in Japantown, decades ago, crowded with market stalls', 'Jackson Street, years ago. The Tsugaru Restaurant sign is on the right.', 'width="1400" height="1008"') +
-    '<div><h2>The building</h2><p>Located at 224 Jackson Street, the bakery occupies the former Tsugaru Sushi Restaurant building, originally built in 1939 and previously owned by the Dobashi family. Over the decades, it has been home to a grocery store, a bank, a Japanese restaurant, and finally a bakery, each adding to its rich history.</p></div></section>' +
-    '<section class="page-width story-split is-flipped"><div><h2>The travels</h2><p>Inspired by travels through Germany, Austria, France, and Switzerland, Edith and her husband, Steve, explored the heart of European baking culture. In Munich, Edith toured a bakery that milled its own flour and saw the full process, from wheat berries to beautifully baked loaves.</p>' +
-    '<p>Visits to pastry shops like Ladurée and Pierre Hermé in Paris deepened her appreciation for the artistry and community that bakeries bring. Edith is bringing that same cafe culture and sense of community to San Jose through B’anne Bakery.</p></div>' +
-    storyPhoto('/assets/story-travels.webp', 'A painted mill sign reading Kunstmühle Jakob Blum', 'From Edith and Steve’s travels in Europe.', 'width="724" height="768"') + '</section>' +
-    '<section class="page-width story-text"><h2>Today</h2><p>Every item at B’anne Bakery is made with high-quality ingredients and care, from flaky pastries to naturally fermented sourdough breads. Inspired by European baking traditions, the bakery offers finely crafted baked goods in a warm, welcoming space for the community to gather and enjoy.</p></section>' +
-    '<div class="page-width story-pair">' + storyPhoto('/assets/story-boules.webp', 'A pile of B’anne sourdough boules', '', 'width="1000" height="1000"') +
-    storyPhoto('/assets/story-cheese-bread.webp', 'A torn loaf of B’anne cheese bread', '', 'width="1000" height="1000"') + '</div>' +
+    '<header class="page-width story-head"><h1>' + esc(story.title) + '</h1>' + (story.lede ? '<p class="story-lede">' + esc(story.lede) + '</p>' : '') +
+    storyText(story.intro) + '</header>' +
+    (story.topPhoto ? '<div class="story-wide">' + storyPhoto(story.topPhoto.src, story.topPhoto.alt, '', 'width="1294" height="690"') + '</div>' : '') +
+    story.sections.map((section) => {
+      const heading = section.heading ? '<h2>' + esc(section.heading) + '</h2>' : '';
+      if (!section.photo) return '<section class="page-width story-text">' + heading + storyText(section.text) + '</section>';
+      const figure = storyPhoto(section.photo.src, section.photo.alt, esc(section.caption || ''), 'width="1200" height="900"');
+      const words = '<div>' + heading + storyText(section.text) + '</div>';
+      flip = !flip;
+      return '<section class="page-width story-split' + (flip ? '' : ' is-flipped') + '">' + (flip ? figure + words : words + figure) + '</section>';
+    }).join('') +
+    (story.endPhotos.length ? '<div class="page-width story-pair">' + story.endPhotos.map((photo) => storyPhoto(photo.src, photo.alt, '', 'width="1000" height="1000"')).join('') + '</div>' : '') +
     '<div class="page-width story-end"><a class="button" href="' + url('/menu') + '">See the menu ' + arrow + '</a><a href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></article>';
 }
 
@@ -370,28 +379,7 @@ function itemRow(item, editable = true) {
     '</strong><span>' + money(item.cents) + '</span></div>' + controls + '</div>';
 }
 
-// The menu page is one printed card: their sections, their names, prices from SpotOn. No photos.
-const coffee = ['small-coffee', 'large-coffee', 'espresso', 'americano', 'macchiato', 'cortado', 'cappuccino', 'latte', 'flat-white',
-  'mocha', 'hazelnut-mocha', 'white-mocha', 'caramel-macchiato', 'small-au-lait', 'large-au-lait'];
-const menuSections = [
-  { id: 'bread', title: 'Breads', pick: (item) => item.group === 'bread' },
-  { id: 'pastry', title: 'Pastries', pick: (item) => item.group === 'pastry' && !/tart|yuzu|galette|cookie/.test(item.id) },
-  { title: 'Tarts', pick: (item) => item.group === 'pastry' && /tart|yuzu/.test(item.id) },
-  { title: 'Galettes', pick: (item) => item.group === 'pastry' && /galette/.test(item.id) },
-  { title: 'Cookies', pick: (item) => item.group === 'pastry' && /cookie/.test(item.id) },
-  { id: 'lunch', title: 'Sandwiches', pick: (item) => item.group === 'lunch', note: 'On our own baguette and ciabatta.' },
-  { id: 'drinks', title: 'Coffee', pick: (item) => coffee.includes(item.id) },
-  { title: 'Not coffee', pick: (item) => item.group === 'drinks' && !coffee.includes(item.id) }
-];
-// Ingredients as printed on the sandwich menu.
-const ingredients = {
-  vegetarian: 'House baguette, brie, fig jam, baby arugula, balsamic vinegar, black pepper',
-  'salami-swiss': 'House baguette, Euro butter, salami, Swiss cheese, pickles',
-  prosciutto: 'House baguette, prosciutto, brie, herb butter, fig jam, baby arugula, black pepper',
-  'ham-havarti': 'House baguette, ham, Havarti cheese, salted butter, tomato, romaine lettuce',
-  'turkey-cheddar': 'House ciabatta, turkey, cheddar cheese, mayonnaise, shredded lettuce, tomato',
-  'chicken-pesto': 'House ciabatta, house made pesto mayo, chicken, fresh mozzarella, tomato, arugula. Made to order and served warm.'
-};
+// The menu page is one printed card, edited from the dashboard. No photos.
 const spiral = (() => {
   let d = 'M50 50';
   for (let t = 0; t <= 6.5 * Math.PI * 2; t += .15) d += 'L' + (50 + 1.15 * t * Math.cos(t)).toFixed(2) + ' ' + (50 + 1.15 * t * Math.sin(t)).toFixed(2);
@@ -399,24 +387,21 @@ const spiral = (() => {
 })();
 
 function menuLine(item) {
-  const note = ingredients[item.id];
+  const note = item.note;
   return '<li class="line' + (item.soldOut ? ' is-sold' : '') + (note ? ' has-note' : '') + '"><span class="line-name">' + esc(item.name) + '</span><span class="line-dots" aria-hidden="true"></span>' +
     '<span class="line-price">' + (item.soldOut ? 'Sold out' : item.cents === null ? 'Ask' : money(item.cents)) + '</span>' +
     (note ? '<span class="line-note">' + esc(note) + '</span>' : '') + '</li>';
 }
 
 function menu() {
-  return '<div class="menu-page"><div class="menu-card"><header class="card-head"><div><h1>Menu</h1><p>Baked at 224 Jackson Street, Japantown. ' + esc(hoursSummary().replace(' · ', ', ')) + '.</p></div>' +
+  const sections = content.menu.map((section, index) => ({ ...section, anchor: 'menu-' + index })).filter((section) => section.items.length);
+  return '<div class="menu-page"><div class="menu-card"><header class="card-head"><div><h1>Menu</h1><p>Baked at ' + esc(shop.street.split(',')[0]) + ', Japantown. ' + esc(hoursSummary().replace(' · ', ', ')) + '.</p></div>' +
     '<img class="card-logo" src="' + asset('/assets/logo.svg') + '" alt="B’anne Japantown" width="215" height="74"></header>' +
-    '<nav class="card-jump" aria-label="Menu sections">' + groups.map((group) => '<a href="#menu-' + group.id + '" data-jump="' + group.id + '">' +
-      esc({ bread: 'Bread', pastry: 'Pastries', lunch: 'Sandwiches', drinks: 'Drinks' }[group.id]) + '</a>').join('') + '</nav>' +
-    '<div class="card-columns">' + menuSections.map((section) => {
-      const list = content.items.filter(section.pick);
-      if (!list.length) return '';
-      return '<section class="card-section"' + (section.id ? ' id="menu-' + section.id + '"' : '') + '><h2>' + section.title + '</h2>' +
-        (section.note ? '<p class="card-note">' + section.note + '</p>' : '') + '<ul>' + list.map(menuLine).join('') + '</ul></section>';
-    }).join('') + '</div>' +
-    '<footer class="card-foot"><div>' + orderLink('Order for pickup') + '</div><p>Prices match our online ordering page and may change. Printed menus: ' +
+    '<nav class="card-jump" aria-label="Menu sections">' + sections.filter((section) => section.jump).map((section) =>
+      '<a href="#' + section.anchor + '" data-jump="' + section.anchor.slice(5) + '">' + esc(section.jump) + '</a>').join('') + '</nav>' +
+    '<div class="card-columns">' + sections.map((section) => '<section class="card-section" id="' + section.anchor + '"><h2>' + esc(section.title) + '</h2>' +
+        (section.note ? '<p class="card-note">' + esc(section.note) + '</p>' : '') + '<ul>' + section.items.map(menuLine).join('') + '</ul></section>').join('') + '</div>' +
+    '<footer class="card-foot"><div>' + orderLink('Order for pickup') + '</div><p>' + esc(content.menuNote) + ' Printed menus: ' +
     [['Bread', 'Banne-Bread-Menu_82626'], ['Pastries', 'Banne-Pastries-Menu-_72926'], ['Lunch', 'Banne-Sandwich-Menu_81926'], ['Drinks', 'Banne-Menu_Drinks']]
       .map(([label, file]) => '<a href="https://www.bannebakery.com/wp-content/uploads/' + file + '.pdf">' + label + '</a>').join(', ') + '.</p></footer>' +
     spiral + '</div></div>';
@@ -451,15 +436,15 @@ function visit() {
   const clock = localClock();
   const special = Object.entries(content.exceptions).filter(([date]) => date >= clock.date).sort(([a], [b]) => a.localeCompare(b));
   return '<div class="page-width subpage visit-page"><header class="page-heading"><h1>' + esc(content.visitTitle) + '</h1>' +
-    '<p>Walk in at 224 Jackson Street in Japantown. Bread comes out of the oven through the morning, so the counter looks different at 8:00 am than it does at noon.</p></header>' +
+    (content.visitIntro ? '<p>' + esc(content.visitIntro) + '</p>' : '') + '</header>' +
     '<div class="visit-grid"><div class="visit-details">' +
-    '<div class="visit-block"><h2>Find us</h2><p>' + address + '</p><p>' + phone + '<br><a href="' + shop.instagram + '">Instagram ' + arrow + '</a></p>' +
-    '<a class="button" href="' + shop.maps + '">Get directions ' + arrow + '</a></div>' +
+    '<div class="visit-block"><h2>Find us</h2><p>' + address + '</p><p>' + phone + '<br><a href="' + esc(shop.instagram) + '">Instagram ' + arrow + '</a></p>' +
+    '<a class="button" href="' + esc(shop.maps) + '">Get directions ' + arrow + '</a></div>' +
     '<div class="visit-block"><h2>Hours</h2>' + schedule(weekdays.map((index) => [dayNames[index], content.hours[index]])) + '</div>' +
     (special.length ? '<div class="visit-block"><h2>Special hours</h2>' +
       schedule(special.map(([date, hours]) => [dateLabel(date), hours])) + '</div>' : '') +
     '</div><figure class="visit-photo">' + image(content.visitPhoto, 'width="1000" height="780" loading="lazy"') +
-    '<figcaption>The counter on a Saturday morning.</figcaption></figure></div></div>';
+    (content.visitCaption ? '<figcaption>' + esc(content.visitCaption) + '</figcaption>' : '') + '</figure></div></div>';
 }
 
 function schedule(entries) {
@@ -733,8 +718,9 @@ async function refreshContent() {
     result = { mode: 'offline', content };
   }
   mode = result.mode;
-  const changed = JSON.stringify(content) !== JSON.stringify(result.content);
-  content = result.content;
+  const changed = JSON.stringify(content) !== JSON.stringify({ ...seed, ...result.content });
+  content = { ...seed, ...result.content };
+  applyBusiness();
   if (page === 'order') reconcileCheckout(changed);
   else if (changed) {
     activePhoto = wantedPhoto = 0;

@@ -4,6 +4,8 @@ import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import api from '../api/index.js';
+import { readFileSync } from 'node:fs';
+const policy = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value;
 
 const root = resolve('dist');
 const mimes = {
@@ -32,7 +34,7 @@ const server = createServer(async (incoming, outgoing) => {
     const exists = path.startsWith(root + sep) && await stat(path).then((entry) => entry.isFile(), () => false);
     if (!exists) path = resolve(root, '404.html');
     outgoing.writeHead(exists ? 200 : 404, { 'Content-Type': mimes[extname(path)] || 'application/octet-stream',
-      'X-Content-Type-Options': 'nosniff' });
+      'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': policy });
     if (incoming.method === 'HEAD') outgoing.end();
     else createReadStream(path).pipe(outgoing);
   } catch {
