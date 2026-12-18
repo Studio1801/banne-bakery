@@ -388,7 +388,7 @@ function itemRow(item, editable = true) {
 const sheets = {
   bread: { title: 'Breads', tab: '#a9d4d1', pdf: 'https://www.bannebakery.com/wp-content/uploads/Banne-Bread-Menu_82626.pdf' },
   pastry: { title: 'Pastries', tab: '#e09aa6', pdf: 'https://www.bannebakery.com/wp-content/uploads/Banne-Pastries-Menu-_72926.pdf',
-    sections: [['Tarts', /tart/], ['Galettes', /galette/], ['Cookies', /cookie/]] },
+    sections: [['Tarts', /tart|yuzu/], ['Galettes', /galette/], ['Cookies', /cookie/]] },
   lunch: { title: 'Sandwiches', tab: '#a9d4d1', pdf: 'https://www.bannebakery.com/wp-content/uploads/Banne-Sandwich-Menu_81926.pdf' },
   drinks: { title: 'Drinks', tab: '#a9d4d1', pdf: 'https://www.bannebakery.com/wp-content/uploads/Banne-Menu_Drinks.pdf' }
 };
