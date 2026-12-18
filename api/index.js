@@ -10,6 +10,9 @@ const password = process.env.OWNER_PASSWORD || (!cloud ? 'banne-demo' : '');
 const sessionSecret = process.env.SESSION_SECRET || (process.env.BLOB_READ_WRITE_TOKEN ?
   createHash('sha256').update('banne-session:' + process.env.BLOB_READ_WRITE_TOKEN).digest('hex') : !cloud ? randomBytes(32).toString('hex') : '');
 const ownerEnabled = Boolean(password && sessionSecret && (storage.ready || site.backend));
+// No OWNER_PASSWORD set: the website editor is open without sign-in. Setting the password turns sign-in back on.
+const openEditor = !process.env.OWNER_PASSWORD && Boolean(site.backend);
+const editorActions = ['site', 'save', 'blob-upload', 'media-upload'];
 const requestedLive = process.env.ORDER_MODE === 'live';
 const emailReady = ['RESEND_API_KEY', 'ORDER_FROM_EMAIL', 'STEVE_ORDER_EMAIL'].every((key) => process.env[key]);
 const mode = !storage.ready || (requestedLive && !emailReady) ? 'offline' : requestedLive ? 'live' : 'demo';
@@ -125,18 +128,7 @@ async function orderRequest(request) {
   return json({ reference, date, time, items, subtotal, demo, notification }, 201);
 }
 
-async function ownerRoute(action, request) {
-  if (!ownerEnabled) return fault('Owner access is awaiting setup.', 503);
-  if (action === 'login') {
-    if (!await storage.limit('login:' + fingerprint(request), 600, 8)) return fault('Too many attempts. Try again in 10 minutes.', 429);
-    const input = await body(request, 2048);
-    if (typeof input.password !== 'string' || !equal(input.password, password)) return fault('That password did not match.', 401);
-    const lifetime = 8 * 60 * 60;
-    const expires = String(Date.now() + lifetime * 1000);
-    return json({ ok: true }, 200, { 'Set-Cookie': cookie(expires + '.' + signature(expires), lifetime) });
-  }
-  if (!signedIn(request)) return fault('Sign in to view the owner page.', 401);
-  if (action === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
+async function editorRoute(action, request) {
   if (action === 'site') return json({ content: await site.loadSite(), backend: site.backend });
   if (action === 'save') {
     const input = await body(request, 600000);
@@ -150,6 +142,22 @@ async function ownerRoute(action, request) {
     const { mime, base64 } = await body(request, 60 * 1024 * 1024);
     return json({ src: await site.saveLocalMedia(mime, base64) }, 201);
   }
+  return fault('Page not found.', 404);
+}
+
+async function ownerRoute(action, request) {
+  if (editorActions.includes(action) && (openEditor || signedIn(request))) return editorRoute(action, request);
+  if (!ownerEnabled) return fault('Owner access is awaiting setup.', 503);
+  if (action === 'login') {
+    if (!await storage.limit('login:' + fingerprint(request), 600, 8)) return fault('Too many attempts. Try again in 10 minutes.', 429);
+    const input = await body(request, 2048);
+    if (typeof input.password !== 'string' || !equal(input.password, password)) return fault('That password did not match.', 401);
+    const lifetime = 8 * 60 * 60;
+    const expires = String(Date.now() + lifetime * 1000);
+    return json({ ok: true }, 200, { 'Set-Cookie': cookie(expires + '.' + signature(expires), lifetime) });
+  }
+  if (!signedIn(request)) return fault('Sign in to view the owner page.', 401);
+  if (action === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
   if (action === 'orders') return json({ orders: await storage.latestOrders() });
   if (action === 'retry') {
     const { token } = await body(request, 2048);
@@ -213,7 +221,7 @@ export default {
         if (draft && !signedIn(request)) return fault('Sign in to preview this draft.', 401);
         return json({ content: draft && value.draft ? value.draft : value.published, mode, draft });
       }
-      if (action === 'session') return json({ enabled: ownerEnabled, signedIn: signedIn(request), backend: site.backend, needsPassword: !password });
+      if (action === 'session') return json({ enabled: ownerEnabled || openEditor, open: openEditor, signedIn: openEditor || signedIn(request), backend: site.backend, needsPassword: !password });
       if (action === 'media') {
         const file = await site.readLocalMedia(url.searchParams.get('f') || '');
         if (!file) return fault('File not found.', 404);

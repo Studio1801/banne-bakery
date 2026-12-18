@@ -7,6 +7,7 @@ const dayOrder = [1, 2, 3, 4, 5, 6, 0];
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 let backend = null;
+let open = false;
 let saved = null;
 let state = null;
 let tab = new URLSearchParams(location.search).get('tab') || 'home';
@@ -43,6 +44,7 @@ async function api(action, payload) {
 async function boot() {
   try {
     const session = await api('session');
+    open = Boolean(session.open);
     if (!session.enabled) return setupScreen(session);
     if (!session.signedIn) return signinScreen();
     await load();
@@ -256,7 +258,7 @@ function render() {
   const scroll = scrollY;
   const focusId = document.activeElement?.id;
   app.innerHTML = '<header class="top"><div class="top-row"><img src="/assets/logo.svg" alt="B’anne Japantown" width="215" height="74"><strong>Website editor</strong>' +
-    '<span class="spacer"></span><a href="/" target="_blank" rel="noopener">View website ↗</a><button type="button" class="quiet" data-act="signout">Sign out</button></div>' +
+    '<span class="spacer"></span><a href="/" target="_blank" rel="noopener">View website ↗</a>' + (open ? '' : '<button type="button" class="quiet" data-act="signout">Sign out</button>') + '</div>' +
     '<nav class="tabs" role="tablist" aria-label="Parts of the website">' + tabs.map(([id, label]) =>
       '<button type="button" role="tab" data-act="tab" data-tab="' + id + '" aria-selected="' + (id === tab) + '">' + label + '</button>').join('') + '</nav></header>' +
     '<main id="view">' + views[tab]() + '</main>' +
