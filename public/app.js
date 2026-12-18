@@ -333,8 +333,9 @@ function home() {
 // Google Maps embed for the bakery's address, kept in sync with the business details.
 function mapFrame() {
   const query = encodeURIComponent('B’anne Bakery, ' + shop.street + ', ' + shop.city);
-  return '<div class="home-map"><iframe src="https://www.google.com/maps?q=' + query + '&amp;z=16&amp;output=embed" title="Map of B’anne Bakery on Jackson Street" ' +
-    'loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>';
+  return '<div class="home-map"><a class="home-map-fallback" href="' + esc(shop.maps) + '">Open in Google Maps ' + arrow + '</a>' +
+    '<iframe src="https://www.google.com/maps?q=' + query + '&amp;z=16&amp;output=embed" title="Map of B’anne Bakery on Jackson Street" ' +
+    'referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>';
 }
 
 function stepPhoto(direction) {
@@ -720,6 +721,13 @@ function reconcileCheckout(changed) {
   main.querySelector('#order-notice').innerHTML = orderNotice();
 }
 
+// Compares content regardless of key order, so saved content that matches the page doesn't trigger a redraw.
+function stable(value) {
+  if (Array.isArray(value)) return '[' + value.map(stable).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map((key) => JSON.stringify(key) + ':' + stable(value[key])).join(',') + '}';
+  return JSON.stringify(value);
+}
+
 async function refreshContent() {
   let result;
   try {
@@ -733,7 +741,7 @@ async function refreshContent() {
     result = { mode: 'offline', content };
   }
   mode = result.mode;
-  const changed = JSON.stringify(content) !== JSON.stringify({ ...seed, ...result.content });
+  const changed = stable(content) !== stable({ ...seed, ...result.content });
   content = { ...seed, ...result.content };
   applyBusiness();
   if (page === 'order') reconcileCheckout(changed);
