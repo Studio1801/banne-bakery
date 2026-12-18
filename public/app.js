@@ -72,7 +72,9 @@ function image(photo, attrs = '') {
 const logo = '<img src="' + asset('/assets/logo.svg') + '" alt="B’anne Bakery" width="215" height="74">';
 const footerLogo = '<img src="' + asset('/assets/logo-footer.svg') + '" alt="B’anne Bakery" width="215" height="74">';
 const count = () => [...cart.values()].reduce((n, quantity) => n + quantity, 0);
-const orderLink = (label = 'Order pickup') => '<a class="button" href="' + url('/order') + '">' + label + arrow + '</a>';
+// Ordering happens on B’anne’s existing SpotOn storefront.
+const orderUrl = shop.currentOrder;
+const orderLink = (label = 'Order pickup') => '<a class="button" href="' + orderUrl + '">' + label + arrow + '</a>';
 const phone = '<a href="tel:' + shop.tel + '">' + shop.phone + '</a>';
 const address = esc(shop.street) + '<br>' + esc(shop.city);
 
@@ -81,10 +83,9 @@ function headerMarkup() {
   return presentation + (draft ? '<div class="draft-banner">Owner draft <a href="' + url('/owner') + '">Back to editor ' + arrow + '</a></div>' : '') +
     '<header class="masthead"><div class="page-width nav"><a class="brand" href="' + url('/') + '">' + logo +
     '</a><nav aria-label="Main navigation">' +
-    [['menu', 'Menu'], ['visit', 'Visit']].map(([id, label]) =>
-      '<a href="' + url('/' + id) + '"' + (page === id ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') +
-    '<a class="button nav-order" href="' + url('/order') + '"' + (page === 'order' ? ' aria-current="page"' : '') + '>' +
-    'Order<span class="cart-count"' + (count() ? '' : ' hidden') + '>' + count() + '</span></a></nav></div></header>';
+    [['/menu', 'Menu', 'menu'], ['/#story', 'Story', ''], ['/visit', 'Visit', 'visit']].map(([href, label, id]) =>
+      '<a class="nav-link" href="' + (href.startsWith('/#') ? url('/') + href.slice(1) : url(href)) + '"' + (id && page === id ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') +
+    '<a class="button nav-order" href="' + orderUrl + '">Order' + arrow + '<span class="cart-count" hidden>0</span></a></nav></div></header>';
 }
 
 function footerMarkup() {
@@ -136,9 +137,11 @@ function menuIndex() {
     const id = groupSamples[group.id];
     const item = content.items.find((entry) => entry.id === id);
     const line = item.soldOut ? 'Sold out' : money(item.cents);
-    return '<a class="counter-item" href="' + url('/menu', 'group=' + group.id) + '"><span class="counter-art">' + groupPhoto(id) +
-      '</span><span class="counter-caption"><strong>' + esc(group.name) + '</strong>' + arrow +
-      '</span><span class="counter-spec"><small>' + esc(item.name) + '</small><small>' + esc(line) + '</small></span></a>';
+    const total = content.items.filter((entry) => entry.group === group.id).length;
+    return '<a class="counter-item" data-group="' + group.id + '" href="' + url('/menu', 'group=' + group.id) + '"><span class="counter-art">' + groupPhoto(id) +
+      '<span class="counter-peek" aria-hidden="true"></span></span><span class="counter-caption"><strong>' + esc(group.name) + '</strong>' + arrow +
+      '</span><span class="counter-spec"><small data-peek-name>' + esc(item.name) + '</small><small data-peek-price>' + esc(line) + '</small></span>' +
+      '<span class="counter-count">' + total + ' items</span></a>';
   }).join('') + '</div>';
 }
 
@@ -207,6 +210,89 @@ function hookReels() {
   });
 }
 
+// Facts from bannebakery.com and local press. The big word on each tab is the hook; the photo changes with it.
+const chapters = [
+  { word: '2015', label: 'The starter', photo: { src: '/assets/boule.webp', alt: 'A baker holding a B’anne sourdough boule' },
+    text: 'Edith Pietkiewicz trained at the San Francisco Baking Institute. She has kept the same sourdough starter going since 2015, and it still raises every loaf on the shelf.' },
+  { word: 'B + Anne', label: 'The name', photo: { src: '/assets/latte.webp', alt: 'A latte in a B’anne cup' },
+    text: 'B is for baker. Anne is Edith’s middle name. Put them together and you get the script on every cup and box.' },
+  { word: 'banne', label: 'The awning', photo: { src: '/assets/storefront.webp', alt: 'The navy B’anne storefront on Jackson Street' },
+    text: 'In French, a banne is a shop awning, the kind you duck under for a loaf on the way home. Ours is navy, on Jackson Street.' },
+  { word: 'パン', label: 'The bread', photo: { src: '/assets/sourdough-shelf.webp', alt: 'Shelves of sourdough loaves' },
+    text: 'Say B’anne out loud and you hear pan, the Japanese word for bread. It felt right for a bakery in the middle of Japantown.' },
+  { word: '1939', label: 'The building', photo: { src: '/assets/counter.webp', alt: 'The B’anne pastry counter' },
+    text: 'The bakery sits in a Jackson Street building from 1939 that was once home to Tsugaru Sushi. The counter is new; the street is not.' }
+];
+let activeChapter = 0;
+
+function storySection() {
+  return '<section class="story" id="story" aria-labelledby="story-title"><div class="story-inner"><div class="story-photos" aria-hidden="true">' +
+    chapters.map((chapter, index) => '<div class="story-photo' + (index === activeChapter ? ' is-active' : '') + '" data-chapter-photo="' + index + '">' +
+      image(chapter.photo, 'loading="lazy" width="900" height="900"').replace(/alt="[^"]*"/, 'alt=""') + '</div>').join('') +
+    '</div><div class="story-copy"><h2 id="story-title">The story behind B’anne.</h2><div class="story-tabs" role="tablist" aria-label="Our story">' +
+    chapters.map((chapter, index) => '<button type="button" role="tab" id="chapter-' + index + '" aria-controls="chapter-panel" aria-selected="' + (index === activeChapter) +
+      '" tabindex="' + (index === activeChapter ? 0 : -1) + '" data-chapter="' + index + '"><span class="story-word" lang="' + (index === 3 ? 'ja' : index === 2 ? 'fr' : 'en') + '">' +
+      esc(chapter.word) + '</span><span class="story-label">' + esc(chapter.label) + '</span></button>').join('') +
+    '</div><p class="story-text" id="chapter-panel" role="tabpanel" aria-labelledby="chapter-' + activeChapter + '" aria-live="polite">' + esc(chapters[activeChapter].text) + '</p>' +
+    '<a class="story-link" href="' + url('/menu', 'group=bread') + '">Browse the breads ' + arrow + '</a></div></div></section>';
+}
+
+function hookStory() {
+  const story = main.querySelector('.story');
+  if (!story) return;
+  const tabs = [...story.querySelectorAll('[data-chapter]')];
+  const show = (index, focus) => {
+    activeChapter = index;
+    tabs.forEach((tab, i) => { tab.setAttribute('aria-selected', String(i === index)); tab.tabIndex = i === index ? 0 : -1; });
+    story.querySelectorAll('[data-chapter-photo]').forEach((photo) => photo.classList.toggle('is-active', Number(photo.dataset.chapterPhoto) === index));
+    const panel = story.querySelector('.story-text');
+    panel.textContent = chapters[index].text;
+    panel.setAttribute('aria-labelledby', 'chapter-' + index);
+    if (focus) tabs[index].focus();
+  };
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => show(Number(tab.dataset.chapter)));
+    tab.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') show(Number(tab.dataset.chapter)); });
+  });
+  story.querySelector('.story-tabs').addEventListener('keydown', (event) => {
+    const move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    show((activeChapter + move + tabs.length) % tabs.length, true);
+  });
+}
+
+// Hovering a counter card flips through what is in that group.
+function hookCounter() {
+  main.querySelectorAll('.counter-item').forEach((card) => {
+    const items = content.items.filter((item) => item.group === card.dataset.group && item.photo && !item.soldOut);
+    const peek = card.querySelector('.counter-peek');
+    const name = card.querySelector('[data-peek-name]');
+    const price = card.querySelector('[data-peek-price]');
+    const first = { name: name.textContent, price: price.textContent };
+    let timer;
+    let step = 0;
+    const flip = () => {
+      const item = items[step++ % items.length];
+      peek.innerHTML = image(item.photo, 'width="600" height="338"').replace(/alt="[^"]*"/, 'alt=""');
+      name.textContent = item.name;
+      price.textContent = item.cents === null ? '' : money(item.cents);
+    };
+    const begin = () => {
+      if (!items.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      card.classList.add('is-peeking'); flip(); clearInterval(timer); timer = setInterval(flip, 850);
+    };
+    const end = () => {
+      clearInterval(timer); card.classList.remove('is-peeking'); step = 0;
+      name.textContent = first.name; price.textContent = first.price;
+    };
+    card.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') begin(); });
+    card.addEventListener('pointerleave', end);
+    card.addEventListener('focus', begin);
+    card.addEventListener('blur', end);
+  });
+}
+
 const heroPhotos = () => content.photos.some(({ src }) => caseItems[src]) ? backdrops : content.photos;
 let heroTimer;
 let heroPaused = false;
@@ -259,10 +345,7 @@ function home() {
     reelSection() +
     '<section class="counter"><div class="page-width"><div class="section-heading"><h2>At the counter</h2><a href="' +
     url('/menu') + '">See the full menu ' + arrow + '</a></div>' + menuIndex() + '</div></section>' +
-    '<section class="page-width feature"><div class="feature-inside">' + image(content.featurePhoto, 'loading="lazy" width="870" height="818"') +
-    '<div><p class="location">B’anne’s bread</p><h2>' + esc(content.featureTitle) +
-    '</h2><p>' + esc(content.featureText) + '</p><a href="' + url('/menu', 'group=bread') +
-    '">Browse the breads ' + arrow + '</a></div></div></section>' +
+    storySection() +
     '<section class="page-width home-visit"><div><h2>' + esc(content.visitTitle) + '</h2><p>' + address + '</p>' + phone +
     '</div><a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></section>';
 }
@@ -343,6 +426,14 @@ function itemRow(item, editable = true) {
     '</strong><span>' + money(item.cents) + '</span></div>' + controls + '</div>';
 }
 
+function menuCard(item) {
+  const price = item.soldOut ? 'Sold out' : item.cents === null ? 'Price to confirm' : money(item.cents);
+  return '<article class="menu-card' + (item.photo ? '' : ' no-photo') + (item.soldOut ? ' is-sold' : '') + '"><div class="menu-card-art">' +
+    (item.photo ? itemPhoto(item) : '<span aria-hidden="true">' + esc(item.name) + '</span>') + '</div><div class="menu-card-body"><h3>' + esc(item.name) +
+    '</h3><span class="menu-card-price">' + esc(price) + '</span></div>' + (item.soldOut ? '' :
+    '<a class="menu-card-order" href="' + orderUrl + '" aria-label="Order ' + esc(item.name) + ' on SpotOn">Order ' + arrow + '</a>') + '</article>';
+}
+
 function menu() {
   const selected = groups.find((group) => group.id === params.get('group'));
   const filters = [{ id: '', name: 'All' }, ...groups];
@@ -353,9 +444,9 @@ function menu() {
     '<div id="menu-sections">' + groups.map((group) => '<section class="menu-section" data-menu-group="' + group.id + '"' +
       (selected && selected.id !== group.id ? ' hidden' : '') + '><div class="menu-group-title"><h2>' + esc(group.name) +
       '</h2><span>' + esc(group.detail) + '</span></div><div class="menu-items">' +
-      content.items.filter((item) => item.group === group.id).map((item) => itemRow(item, false)).join('') +
+      content.items.filter((item) => item.group === group.id).map(menuCard).join('') +
       '</div></section>').join('') + '</div>' +
-    '<div id="menu-bag" class="menu-bag"' + (count() && !draft ? '' : ' hidden') + '>' + orderLink('View bag (' + count() + ')') + '</div></div>';
+    '<div class="menu-order-note"><p>Orders go through B’anne’s SpotOn page, for pickup at 224 Jackson Street.</p>' + orderLink('Start an order') + '</div></div>';
 }
 
 function filterMenu() {
@@ -549,7 +640,7 @@ export function renderStatic(destination) {
 }
 
 function connectPage() {
-  if (page === 'home') { hookHero(); hookReels(); }
+  if (page === 'home') { hookHero(); hookReels(); hookStory(); hookCounter(); }
   if (page === 'order') hookCheckout();
   if (page === 'menu') filterMenu();
 }
