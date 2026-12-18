@@ -387,14 +387,27 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
   .paper-tabs button { padding-inline: .75rem; font-size: .92rem; white-space: nowrap; }
 }
 
-/* Story: one plain page, like the note that comes with a box of pastries. */
-.story { padding-block: clamp(3rem, 7vw, 6rem); background: #efe7d8; }
-.story-inner { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(2rem, 6vw, 6rem); align-items: center; }
-.story-photo { margin: 0; padding: .8rem .8rem 2.4rem; background: #fdfbf6; box-shadow: 0 2px 3px #0000001a, 0 24px 40px -28px #2a1a1080; transform: rotate(-2deg); }
-.story-photo img { width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; }
-.story-photo figcaption { margin-top: .8rem; text-align: center; font: 400 1rem var(--heading); color: var(--muted); }
-.story-copy h2 { margin-bottom: 1.2rem; }
-.story-copy p { max-width: 52ch; font-size: 1.06rem; line-height: 1.65; }
-.story-copy a { display: inline-block; margin-top: 1.4rem; font-weight: 700; }
-@media (max-width: 800px) { .story-inner { grid-template-columns: 1fr; } .story-photo { max-width: 460px; } }
+/* Our story page: their words and photos, plainly set. */
+.story-page { padding-bottom: clamp(3rem, 7vw, 6rem); }
+.story-head { max-width: 760px; padding-block: clamp(2.5rem, 6vw, 5rem) clamp(1.5rem, 4vw, 3rem); }
+.story-head h1 { margin-bottom: 1.2rem; }
+.story-page .story-lede { max-width: 30ch; font: 400 clamp(1.4rem, 2.4vw, 2rem)/1.3 var(--heading); margin-bottom: .9rem; }
+.story-head p:not(.story-lede) { max-width: 52ch; font-size: 1.08rem; color: var(--muted); }
+.story-wide { width: min(100% - var(--gutter) * 2, 1300px); margin-inline: auto; }
+.story-wide img { width: 100%; height: auto; }
+.story-figure { margin: 0; }
+.story-figure img { width: 100%; height: auto; }
+.story-figure figcaption { margin-top: .55rem; font-size: .88rem; color: var(--muted); }
+.story-text { max-width: 760px; padding-top: clamp(2.5rem, 6vw, 4.5rem); }
+.story-text h2, .story-split h2 { margin-bottom: 1rem; font-size: clamp(1.6rem, 2.6vw, 2.3rem); }
+.story-page p { max-width: 62ch; font-size: 1.06rem; line-height: 1.7; }
+.story-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(1.5rem, 5vw, 4.5rem); align-items: center; padding-top: clamp(3rem, 7vw, 6rem); }
+.story-split.is-flipped { grid-template-columns: minmax(0, 1fr) minmax(0, .75fr); }
+.story-pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.75rem, 2vw, 1.5rem); padding-top: clamp(2rem, 5vw, 3.5rem); }
+.story-end { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding-top: clamp(2rem, 5vw, 3.5rem); }
+.story-end > a:not(.button) { font-weight: 700; }
+@media (max-width: 760px) {
+  .story-split, .story-split.is-flipped { grid-template-columns: 1fr; }
+  .story-split.is-flipped .story-figure { order: -1; }
+}
 @media (prefers-reduced-motion: reduce) { .paper.is-turning { animation: none; } .menu-card, .counter-item, .nav-link::after { transition: none; } }

@@ -5,9 +5,9 @@ import { mountOwner } from './owner.js';
 const browser = typeof window !== 'undefined';
 const portable = browser && Boolean(window.banneDemoRequest);
 const pages = { home: 'B’anne Bakery | Japantown, San Jose', menu: 'Menu | B’anne Bakery',
-  order: 'Pickup Order | B’anne Bakery', visit: 'Visit | B’anne Bakery', owner: 'Owner | B’anne Bakery',
+  order: 'Pickup Order | B’anne Bakery', visit: 'Visit | B’anne Bakery', story: 'Our story | B’anne Bakery', owner: 'Owner | B’anne Bakery',
   '404': 'Page not found | B’anne Bakery' };
-const publicPaths = new Map([['/', 'home'], ['/menu', 'menu'], ['/order', 'order'], ['/visit', 'visit']]);
+const publicPaths = new Map([['/', 'home'], ['/menu', 'menu'], ['/order', 'order'], ['/visit', 'visit'], ['/story', 'story']]);
 let params = new URLSearchParams(browser ? location.search : '');
 let page = browser ? (portable ? params.get('page') || 'home' : document.body.dataset.page) : 'home';
 if (!Object.hasOwn(pages, page)) page = '404';
@@ -83,7 +83,7 @@ function headerMarkup() {
   return presentation + (draft ? '<div class="draft-banner">Owner draft <a href="' + url('/owner') + '">Back to editor ' + arrow + '</a></div>' : '') +
     '<header class="masthead"><div class="page-width nav"><a class="brand" href="' + url('/') + '">' + logo +
     '</a><nav aria-label="Main navigation">' +
-    [['/menu', 'Menu', 'menu'], ['/#story', 'Story', ''], ['/visit', 'Visit', 'visit']].map(([href, label, id]) =>
+    [['/menu', 'Menu', 'menu'], ['/story', 'Story', 'story'], ['/visit', 'Visit', 'visit']].map(([href, label, id]) =>
       '<a class="nav-link" href="' + (href.startsWith('/#') ? url('/') + href.slice(1) : url(href)) + '"' + (id && page === id ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') +
     '<a class="button nav-order" href="' + orderUrl + '">Order' + arrow + '<span class="cart-count" hidden>0</span></a></nav></div></header>';
 }
@@ -210,14 +210,28 @@ function hookReels() {
   });
 }
 
-// Facts from bannebakery.com and local press. Kept short and plain, like a note in a pastry box.
-function storySection() {
-  return '<section class="story" id="story" aria-labelledby="story-title"><div class="page-width story-inner">' +
-    '<figure class="story-photo">' + image({ src: '/assets/storefront.webp', alt: 'The navy B’anne storefront on Jackson Street' }, 'loading="lazy" width="1140" height="900"') +
-    '<figcaption>224 Jackson Street, Japantown</figcaption></figure><div class="story-copy"><h2 id="story-title">Our story</h2>' +
-    '<p>B’anne is Edith Pietkiewicz’s bakery. She trained at the San Francisco Baking Institute, and the sourdough starter behind every loaf has been going since 2015.</p>' +
-    '<p>The name is B for baker and Anne, her middle name. In French a banne is a shop awning. Say it out loud and it sounds like pan, the Japanese word for bread, which suits a bakery in Japantown.</p>' +
-    '<a href="' + url('/menu', 'group=bread') + '">See the breads ' + arrow + '</a></div></div></section>';
+// Our story, in the bakery’s own words from bannebakery.com/our-story, with their photos.
+function storyPhoto(src, alt, caption, size) {
+  return '<figure class="story-figure">' + image({ src, alt }, 'loading="lazy" ' + size) + (caption ? '<figcaption>' + caption + '</figcaption>' : '') + '</figure>';
+}
+
+function storyPage() {
+  return '<article class="story-page">' +
+    '<header class="page-width story-head"><h1>Our story</h1><p class="story-lede">The aroma of baking bread. A wonderful slice of chocolate cake.</p>' +
+    '<p>These are the experiences that take us back to memorable meals and close times with family. They’re also the inspiration for B’anne Japantown.</p></header>' +
+    '<div class="story-wide">' + storyPhoto('/assets/story-edith.webp', 'Edith Pietkiewicz in the B’anne kitchen', '', 'width="1294" height="690"') + '</div>' +
+    '<section class="page-width story-text"><h2>The baker</h2>' +
+    '<p>B’anne Bakery is a woman-owned bakery in the heart of Japantown, San Jose, built from a love of great bread and the craft behind it. Founder Edith Pietkiewicz trained at the renowned San Francisco Baking Institute, where she developed a deep respect for traditional bread baking and the patience it requires.</p>' +
+    '<p>Before opening the bakery, Edith spent years refining her craft through early mornings, apprenticeships, and countless hours in a test kitchen perfecting recipes.</p></section>' +
+    '<section class="page-width story-split">' + storyPhoto('/assets/story-jackson.webp', 'Jackson Street in Japantown, decades ago, crowded with market stalls', 'Jackson Street, years ago. The Tsugaru Restaurant sign is on the right.', 'width="1400" height="1008"') +
+    '<div><h2>The building</h2><p>Located at 224 Jackson Street, the bakery occupies the former Tsugaru Sushi Restaurant building, originally built in 1939 and previously owned by the Dobashi family. Over the decades, it has been home to a grocery store, a bank, a Japanese restaurant, and finally a bakery, each adding to its rich history.</p></div></section>' +
+    '<section class="page-width story-split is-flipped"><div><h2>The travels</h2><p>Inspired by travels through Germany, Austria, France, and Switzerland, Edith and her husband, Steve, explored the heart of European baking culture. In Munich, Edith toured a bakery that milled its own flour and saw the full process, from wheat berries to beautifully baked loaves.</p>' +
+    '<p>Visits to pastry shops like Ladurée and Pierre Hermé in Paris deepened her appreciation for the artistry and community that bakeries bring. Edith is bringing that same cafe culture and sense of community to San Jose through B’anne Bakery.</p></div>' +
+    storyPhoto('/assets/story-travels.webp', 'A painted mill sign reading Kunstmühle Jakob Blum', 'From Edith and Steve’s travels in Europe.', 'width="724" height="768"') + '</section>' +
+    '<section class="page-width story-text"><h2>Today</h2><p>Every item at B’anne Bakery is made with high-quality ingredients and care, from flaky pastries to naturally fermented sourdough breads. Inspired by European baking traditions, the bakery offers finely crafted baked goods in a warm, welcoming space for the community to gather and enjoy.</p></section>' +
+    '<div class="page-width story-pair">' + storyPhoto('/assets/story-boules.webp', 'A pile of B’anne sourdough boules', '', 'width="1000" height="1000"') +
+    storyPhoto('/assets/story-cheese-bread.webp', 'A torn loaf of B’anne cheese bread', '', 'width="1000" height="1000"') + '</div>' +
+    '<div class="page-width story-end"><a class="button" href="' + url('/menu') + '">See the menu ' + arrow + '</a><a href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></article>';
 }
 
 // Hovering a counter card flips through what is in that group.
@@ -301,9 +315,6 @@ function home() {
     '<button type="button" class="hero-pause" data-hero-pause aria-pressed="' + heroPaused + '">' + (heroPaused ? 'Play' : 'Pause') + '</button></div>' +
     '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
     reelSection() +
-    '<section class="counter"><div class="page-width"><div class="section-heading"><h2>At the counter</h2><a href="' +
-    url('/menu') + '">See the full menu ' + arrow + '</a></div>' + menuIndex() + '</div></section>' +
-    storySection() +
     '<section class="page-width home-visit"><div><h2>' + esc(content.visitTitle) + '</h2><p>' + address + '</p>' + phone +
     '</div><a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></section>';
 }
@@ -651,7 +662,7 @@ function ownerLanding() {
     '<div class="owner-login"><p>Sign in to edit the site or review orders.</p></div></div>';
 }
 
-const render = { home, menu, order, visit, owner: ownerLanding, '404': () =>
+const render = { home, menu, order, visit, story: storyPage, owner: ownerLanding, '404': () =>
   '<section class="page-width subpage error-page"><h1>This page is off the menu.</h1><p>Find the bakery, browse the menu, or start a pickup order.</p>' +
   '<a class="button" href="' + url('/') + '">Back to B’anne ' + arrow + '</a></section>' };
 
@@ -661,7 +672,7 @@ export function renderStatic(destination) {
 }
 
 function connectPage() {
-  if (page === 'home') { hookHero(); hookReels(); hookCounter(); }
+  if (page === 'home') { hookHero(); hookReels(); }
   if (page === 'order') hookCheckout();
   if (page === 'menu') hookMenu();
 }

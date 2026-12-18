@@ -2,7 +2,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { renderStatic } from '../public/app.js';
 import { demoScript } from './demo-bundle.mjs';
 
-const pages = { index: 'home', menu: 'menu', order: 'order', visit: 'visit', owner: 'owner', '404': '404' };
+const pages = { index: 'home', menu: 'menu', order: 'order', visit: 'visit', story: 'story', owner: 'owner', '404': '404' };
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 const shell = await readFile('public/shell.html', 'utf8');
