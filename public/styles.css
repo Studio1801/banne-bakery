@@ -96,7 +96,7 @@ h3 { font-size: 1.3rem; }
 .footer-end > div { display: flex; gap: 1.3rem; }
 .subpage { min-height: 55vh; padding-block: clamp(2.3rem, 5vw, 5rem) clamp(3rem, 7vw, 7rem); }
 .page-heading { margin-bottom: clamp(1.25rem, 3.4vw, 3.2rem); }
-.page-heading h1, .receipt h1, .error-page h1 { color: var(--brick); font-size: clamp(2.1rem, 4.8vw, 4.4rem); line-height: 1.08; }
+.page-heading h1, .receipt h1, .error-page h1 { color: var(--ink); font-size: clamp(2.1rem, 4.8vw, 4.4rem); line-height: 1.08; }
 .page-heading p { margin-top: 1rem; max-width: 48ch; font-size: clamp(1rem, 2.2vw, 1.2rem); }
 .group-nav { display: flex; flex-wrap: wrap; gap: .15rem 1.5rem; padding-bottom: .55rem; border-bottom: 1px solid var(--rule); }
 .group-nav a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
@@ -154,7 +154,7 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 .form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .field-hint, .muted { color: var(--muted); font-size: .875rem; }
 .field-hint { margin: .3rem 0 .85rem; }
-.form-status { color: var(--brick); font-weight: 700; margin: .65rem 0; }
+.form-status { color: var(--ink); font-weight: 700; margin: .65rem 0; }
 .form-status:empty { display: none; }
 .order-submit { width: 100%; }
 .sample-details { margin-block: -.3rem .5rem; padding-inline: 0; }
@@ -251,7 +251,7 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 .hero-meta span:first-child { text-align: left; }
 .hero-meta span:last-child { text-align: right; }
 .hero-mark { align-self: center; display: grid; justify-items: center; }
-.hero-mark .location { color: var(--brick); margin-bottom: .9rem; }
+.hero-mark .location { color: var(--ink); margin-bottom: .9rem; }
 .hero-wordmark { width: min(100%, 300px); }
 .hero-wordmark img { width: 100%; height: auto; }
 .hero-copy { display: grid; justify-items: center; }
@@ -285,7 +285,7 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 }
 
 /* Videos: five clips side by side, nothing around them. */
-.reels { padding: clamp(3rem, 7vw, 6rem) var(--gutter); background: #ece7da; color: #24597d; }
+.reels { padding: clamp(3rem, 7vw, 6rem) var(--gutter); background: #ece7da; color: #1f1f1d; }
 .reels-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; max-width: 1430px; margin: 0 auto clamp(1.2rem, 2.5vw, 2rem); }
 .reels-head h2 { color: inherit; font-size: clamp(1.3rem, 2vw, 1.8rem); }
 .reels-head a { color: inherit; font-size: .95rem; text-underline-offset: .3em; }
@@ -297,7 +297,7 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 .reel-toggle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%;
   background: #ece7dae6 url(/assets/icon-play.svg) 56% 50% / 1.1rem no-repeat; transition: opacity .25s ease; }
 .reel.is-playing .reel-toggle::after { opacity: 0; }
-.reel-toggle:focus-visible { outline: 2px solid #24597d; outline-offset: -2px; }
+.reel-toggle:focus-visible { outline: 2px solid #1f1f1d; outline-offset: -2px; }
 .reel figcaption { margin-top: .65rem; font-size: .85rem; }
 @media (max-width: 800px) {
   .reels { padding-inline: 0; }
@@ -328,7 +328,7 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 
 
 /* Menu: one printed card in a single ink, like the menus taped up by a register. */
-.menu-page { --ink-blue: #24597d; --paper: #ece7da; padding: clamp(1rem, 4vw, 3.5rem) var(--gutter) clamp(3rem, 7vw, 6rem); background: #e2dccd; }
+.menu-page { --ink-blue: #1f1f1d; --paper: #ece7da; padding: clamp(1rem, 4vw, 3.5rem) var(--gutter) clamp(3rem, 7vw, 6rem); background: #e2dccd; }
 .menu-card { position: relative; max-width: 1120px; margin-inline: auto; padding: clamp(1.6rem, 5vw, 4.5rem) clamp(1.3rem, 5vw, 4.5rem) clamp(1.6rem, 4vw, 3rem);
   background: var(--paper); color: var(--ink-blue); overflow: clip; box-shadow: 0 1px 2px #0000001a, 0 30px 50px -35px #3b2a2066; }
 .menu-card a { color: inherit; }
@@ -343,12 +343,12 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 .card-section { break-inside: avoid; padding-bottom: clamp(1.8rem, 3.5vw, 2.6rem); scroll-margin-top: 1.5rem; }
 .card-section h2 { margin-bottom: .75rem; font-size: clamp(1.3rem, 2vw, 1.7rem); color: var(--ink-blue); }
 .card-section.is-flash h2 { animation: card-flash 1.2s ease; }
-@keyframes card-flash { 0%, 40% { background: #24597d22; } 100% { background: transparent; } }
+@keyframes card-flash { 0%, 40% { background: #1f1f1d14; } 100% { background: transparent; } }
 .card-note { margin: -.35rem 0 .7rem; font-size: .9rem; opacity: .8; }
 .card-section ul { list-style: none; margin: 0; padding: 0; }
 .line { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 0 .5rem; padding-block: .3rem; }
 .line-name { font-weight: 500; letter-spacing: .01em; }
-.line-dots { border-bottom: 1.5px dotted #24597d73; transform: translateY(-.28em); min-width: 1rem; }
+.line-dots { border-bottom: 1.5px dotted #1f1f1d59; transform: translateY(-.28em); min-width: 1rem; }
 .line-price { font-weight: 700; font-variant-numeric: tabular-nums; }
 .line-note { grid-column: 1 / -1; max-width: 40ch; font-size: .86rem; line-height: 1.45; opacity: .78; padding-bottom: .35rem; }
 .line.has-note { padding-top: .45rem; }
@@ -356,13 +356,13 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 .line.is-sold .line-price { font-weight: 500; font-size: .85rem; }
 .card-foot { position: relative; z-index: 1; display: grid; gap: 1rem; padding-top: 1.6rem; border-top: 1.5px solid var(--ink-blue); }
 .card-foot p { max-width: 60ch; font-size: .88rem; opacity: .85; }
-.card-foot .button { background: var(--ink-blue); border-color: var(--ink-blue); color: var(--paper); }
+.card-foot .button { background: var(--brick); border-color: var(--brick); color: var(--white); }
 .card-spiral { position: absolute; right: clamp(-90px, -6vw, -40px); bottom: clamp(-90px, -6vw, -40px); width: clamp(220px, 30vw, 360px); pointer-events: none; }
 .card-spiral path { fill: none; stroke: var(--ink-blue); stroke-width: 1.6; opacity: .14; stroke-linecap: round; }
 @media (max-width: 620px) {
   .menu-page { padding-inline: 0; padding-top: 0; }
   .card-head { flex-direction: column-reverse; gap: .6rem; }
-  .card-jump { position: sticky; top: 0; z-index: 2; margin-inline: -1.3rem; padding: .75rem 1.3rem; background: var(--paper); border-bottom: 1px solid #24597d33; }
+  .card-jump { position: sticky; top: 0; z-index: 2; margin-inline: -1.3rem; padding: .75rem 1.3rem; background: var(--paper); border-bottom: 1px solid #1f1f1d26; }
 }
 @media (prefers-reduced-motion: reduce) { .card-section.is-flash h2 { animation: none; } }
 
