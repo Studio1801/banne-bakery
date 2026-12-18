@@ -231,7 +231,7 @@ function home() {
     '<div class="hero-label"><div class="photo-picker" role="group" aria-label="Bakery photos"' + (content.photos.length < 2 ? ' hidden' : '') +
     '>' + content.photos.map((photo, index) =>
       '<button type="button" data-slide="' + index + '" aria-label="Show ' + esc(photo.alt) +
-      '" aria-pressed="' + (index === activePhoto) + '">' + esc(photo.alt) + '</button>').join('') + '</div><a class="hero-hours" href="' + url('/visit') + '">' +
+      '" aria-pressed="' + (index === activePhoto) + '"><span>' + esc(photo.alt) + '</span></button>').join('') + '</div><a class="hero-hours" href="' + url('/visit') + '">' +
     esc(hoursSummary()) + '</a></div></div></section>' +
     '<section class="counter"><div class="page-width"><div class="section-heading"><h2>At the counter</h2><a href="' +
     url('/menu') + '">See the full menu ' + arrow + '</a></div>' + menuIndex() + '</div></section>' +
@@ -309,6 +309,13 @@ function filterMenu() {
   main.querySelectorAll('[data-menu-group]').forEach((section) => {
     section.hidden = Boolean(selected && selected.id !== section.dataset.menuGroup);
   });
+  const current = main.querySelector('[data-filter][aria-current="page"]');
+  if (!current) return;
+  const nav = current.parentElement;
+  const rail = nav.getBoundingClientRect();
+  const item = current.getBoundingClientRect();
+  if (item.right > rail.right) nav.scrollLeft += item.right - rail.right + 8;
+  else if (item.left < rail.left) nav.scrollLeft -= rail.left - item.left + 8;
 }
 
 function visit() {
@@ -452,7 +459,7 @@ function hookCheckout() {
       ' · Pay at pickup</p>' + (receipt.notification === 'pending' ? '<p class="notice">Your order is saved. Call ' + phone +
       ' to confirm your pickup time.</p>' : '') + '<a class="button" href="' + url('/visit') + '">Pickup directions ' + arrow + '</a></section>';
       main.querySelector('h1').focus();
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      window.scrollTo(0, 0);
     } catch (error) {
       if (!form.isConnected) return;
       status.textContent = error.message;
@@ -527,7 +534,7 @@ function wireNavigation() {
       drawPage();
       if (!restore) main.focus({ preventScroll: true });
     }
-    window.scrollTo({ top: position, behavior: 'instant' });
+    window.scrollTo(0, position);
   }
 
   document.addEventListener('click', (event) => {
