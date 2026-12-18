@@ -86,9 +86,10 @@ h3 { font-size: 1.3rem; }
 .feature a { font-weight: 700; }
 .feature a:focus-visible { outline-color: var(--white); }
 .home-visit-wrap { background: #ece7da; color: #1f1f1d; }
-.home-visit { display: flex; justify-content: space-between; align-items: end; gap: 1rem 2rem; padding-block: clamp(3rem, 7vw, 7rem); }
-.home-visit p { margin-top: 1.2rem; }
-.home-visit .button { flex-shrink: 0; }
+.home-visit { display: flex; flex-direction: column; align-items: center; text-align: center; padding-block: clamp(1.5rem, 3vw, 3rem) clamp(3.5rem, 7vw, 6rem); }
+.home-visit h2 { font-size: clamp(1.8rem, 3.4vw, 2.8rem); }
+.home-visit p { margin-top: .9rem; line-height: 1.55; }
+.home-visit .button { margin-top: 1.8rem; }
 .site-footer { background: var(--teal); padding-block: 2rem max(1rem, env(safe-area-inset-bottom, 0px)); }
 .footer-top, .footer-end { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.1rem 2.5rem; }
 .footer-logo { align-self: center; }
@@ -209,7 +210,7 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
   .feature-inside { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .feature-inside img { min-height: 0; max-height: 470px; height: auto; aspect-ratio: 1.45; }
   .feature-inside > div { padding: 1.45rem 1.1rem 1.8rem; }
-  .home-visit, .footer-top { align-items: start; flex-direction: column; }
+  .footer-top { align-items: start; flex-direction: column; }
   .footer-logo { align-self: start; }
   .order-grid, .visit-grid, .visit-hours { grid-template-columns: minmax(0, 1fr); }
   .mobile-review { display: flex; position: sticky; top: .5rem; z-index: 1; justify-content: end; padding-block: .35rem; pointer-events: none; }
