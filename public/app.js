@@ -165,8 +165,12 @@ function splitSection() {
   const split = content.split;
   return '<section class="split"><div class="split-photo">' + image(split.photo, 'width="1400" height="1400" loading="lazy"') +
     '<img class="split-mark" src="' + asset('/assets/logo-white.svg') + '" alt="" width="215" height="74"></div>' +
-    '<div class="split-copy"><div class="split-words"><h2>' + esc(split.title) + '</h2>' + (split.text ? '<p>' + esc(split.text) + '</p>' : '') +
-    (split.link ? '<a class="split-link" href="' + url('/story') + '">' + esc(split.link) + ' ' + arrow + '</a>' : '') + '</div></div></section>';
+    '<div class="split-copy">' + spiral.replace('card-spiral', 'split-spiral') +
+    '<div class="split-meta"><span>Bread, pastry<br>and coffee</span><span>' + esc(shop.street.split(',')[0]) + '<br>Japantown</span><span>' +
+    esc(hoursSummary()).replace(' · ', '<br>') + '</span></div>' +
+    '<div class="split-words"><h2>' + esc(split.title) + '</h2>' + (split.text ? '<p>' + esc(split.text) + '</p>' : '') +
+    '<div class="split-links">' + (split.link ? '<a class="split-link" href="' + url('/story') + '">' + esc(split.link) + ' ' + arrow + '</a>' : '') +
+    '<a class="split-link" href="' + url('/menu') + '">See the menu ' + arrow + '</a></div></div></div></section>';
 }
 
 function reelSection() {
