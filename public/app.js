@@ -305,7 +305,7 @@ function home() {
       image(photo, 'width="1920" height="656" draggable="false" alt=""' + (index ? ' loading="lazy"' : ' fetchpriority="high"')).replace(/alt="[^"]*" /, '') + '</div>').join('') +
     '</div><div class="hero-card"><div class="hero-meta"><span>Bread, pastry<br>and coffee</span><span>Japantown<br>San Jose</span><span>' +
     esc(hoursSummary()).replace(' · ', '<br>') + '</span></div><div class="hero-mark"><p class="location">224 Jackson Street</p><div class="hero-wordmark">' + logo + '</div></div>' +
-    '<div class="hero-copy"><h1>' + esc(content.title).replaceAll('\n', ' ') + '</h1><p class="hero-intro">' + esc(content.intro) + '</p>' + orderLink() + '</div></div>' +
+    '<div class="hero-copy"><h1>' + esc(content.title).replaceAll('\n', '<br>') + '</h1><p class="hero-intro">' + esc(content.intro) + '</p>' + orderLink() + '</div></div>' +
     '<div class="hero-bar"><span></span>' +
     '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
     reelSection() + splitSection() +
