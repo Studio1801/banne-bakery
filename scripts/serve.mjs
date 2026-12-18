@@ -8,7 +8,7 @@ import api from '../api/index.js';
 const root = resolve('dist');
 const mimes = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.woff': 'font/woff', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8'
+  '.woff': 'font/woff', '.webp': 'image/webp', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8'
 };
 
 const server = createServer(async (incoming, outgoing) => {

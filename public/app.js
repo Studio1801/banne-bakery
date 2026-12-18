@@ -148,6 +148,65 @@ const backdrops = [
   { src: '/assets/hero-baskets.webp', alt: 'Sourdough loaves in woven baskets' },
   { src: '/assets/hero-dough.webp', alt: 'Hands shaping dough on a wooden bench' }
 ];
+// Short clips from B’anne’s Instagram, muted. Items link to the menu when they are on it.
+const reels = [
+  { file: 'strawberry-matcha', title: 'Strawberry Matcha Latte', item: 'strawberry-matcha' },
+  { file: 'pastries', title: 'Out of the oven' },
+  { file: 'tarts-baguette', title: 'Fruit tarts and baguettes' },
+  { file: 'chicken-pesto', title: 'Chicken Pesto', item: 'chicken-pesto' },
+  { file: 'roast-beef', title: 'Roast beef sandwich' }
+];
+
+function reelSection() {
+  return '<section class="reels" aria-labelledby="reels-title"><div class="page-width reels-head"><h2 id="reels-title">Made this morning on Jackson Street.</h2>' +
+    '<div class="reels-nav"><a href="' + shop.instagram + '">More on Instagram ' + arrow + '</a><button type="button" data-reels="-1" aria-label="Previous videos">←</button>' +
+    '<button type="button" data-reels="1" aria-label="Next videos">→</button></div></div><div class="reels-track" tabindex="0" aria-label="Bakery videos, scroll sideways for more">' +
+    reels.map((reel) => {
+      const product = reel.item && content.items.find(({ id }) => id === reel.item);
+      const price = product ? (product.soldOut ? 'Sold out' : product.cents === null ? '' : money(product.cents)) : '';
+      return '<figure class="reel"><div class="reel-frame"><video muted loop playsinline preload="none" poster="' + asset('/assets/video/' + reel.file + '.webp') +
+        '" aria-label="Video: ' + esc(reel.title) + '"><source src="' + asset('/assets/video/' + reel.file + '.mp4') + '" type="video/mp4"></video>' +
+        '<button type="button" class="reel-toggle" data-reel aria-pressed="false" aria-label="Play ' + esc(reel.title) + '"></button></div><figcaption><span>' +
+        (product ? '<a href="' + url('/menu', 'group=' + product.group) + '">' + esc(reel.title) + '</a>' : esc(reel.title)) + '</span>' +
+        (price ? '<span>' + esc(price) + '</span>' : '') + '</figcaption></figure>';
+    }).join('') + '</div></section>';
+}
+
+function hookReels() {
+  const videos = [...main.querySelectorAll('.reel video')];
+  if (!videos.length) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const held = new Set(); // videos the visitor paused themselves
+  const sync = (video) => {
+    const button = video.parentElement.querySelector('[data-reel]');
+    const title = video.getAttribute('aria-label').replace('Video: ', '');
+    button.setAttribute('aria-pressed', String(!video.paused));
+    button.setAttribute('aria-label', (video.paused ? 'Play ' : 'Pause ') + title);
+    video.closest('.reel').classList.toggle('is-playing', !video.paused);
+  };
+  videos.forEach((video) => { video.addEventListener('play', () => sync(video)); video.addEventListener('pause', () => sync(video)); });
+  // Clips play while they are on screen and stop when scrolled away, so only a few download.
+  if (!still && 'IntersectionObserver' in window) {
+    const watch = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
+      if (isIntersecting && !held.has(target)) target.play().catch(() => {});
+      else if (!isIntersecting) target.pause();
+    }), { threshold: .6 });
+    videos.forEach((video) => watch.observe(video));
+  }
+  const track = main.querySelector('.reels-track');
+  main.querySelectorAll('[data-reels]').forEach((button) => button.addEventListener('click', () => {
+    const step = track.querySelector('.reel').offsetWidth + 16;
+    track.scrollBy({ left: Number(button.dataset.reels) * step * 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }));
+  track.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-reel]');
+    if (!button) return;
+    const video = button.parentElement.querySelector('video');
+    if (video.paused) { held.delete(video); video.play().catch(() => {}); }
+    else { held.add(video); video.pause(); }
+  });
+}
+
 const heroPhotos = () => content.photos.some(({ src }) => caseItems[src]) ? backdrops : content.photos;
 let heroTimer;
 let heroPaused = false;
@@ -197,6 +256,7 @@ function home() {
       '" aria-pressed="' + (index === activePhoto) + '"' + (index === activePhoto && !heroPaused ? ' class="is-running"' : '') + '><i></i></button>').join('') +
     '<button type="button" class="hero-pause" data-hero-pause aria-pressed="' + heroPaused + '">' + (heroPaused ? 'Play' : 'Pause') + '</button></div>' +
     '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
+    reelSection() +
     '<section class="counter"><div class="page-width"><div class="section-heading"><h2>At the counter</h2><a href="' +
     url('/menu') + '">See the full menu ' + arrow + '</a></div>' + menuIndex() + '</div></section>' +
     '<section class="page-width feature"><div class="feature-inside">' + image(content.featurePhoto, 'loading="lazy" width="870" height="818"') +
@@ -489,7 +549,7 @@ export function renderStatic(destination) {
 }
 
 function connectPage() {
-  if (page === 'home') hookHero();
+  if (page === 'home') { hookHero(); hookReels(); }
   if (page === 'order') hookCheckout();
   if (page === 'menu') filterMenu();
 }
