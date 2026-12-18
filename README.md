@@ -4,6 +4,8 @@ A website and pickup-order prototype for B’anne Bakery in San Jose’s Japanto
 
 ## Open the demo
 
+After deploying the project, open `/demo` on the same domain for a guided presentation. Add an item, use sample details at checkout, then open **Owner** from the footer and sign in with `banne-demo`. Sample orders, uploads, and published edits are private to the tab. The presentation uses browser storage and needs no email sender or database. Share the storefront homepage for browsing and keep the demo link for the walkthrough.
+
 Open the separate `banne-bakery-preview.html` file in a browser. It runs without a server. The owner password is `banne-demo`. Use sample contact details. Drafts and demo orders stay in that browser.
 
 For the full app, open a terminal in this folder and run `npm run dev` with Node 22 or later, then visit `http://localhost:4173`. Local development uses files under `.banne-data/` and offers the same demo password unless you set `OWNER_PASSWORD`. This version exercises the server, password session, photo uploads, and order handling. Demo emails are visible under Owner → Incoming orders.

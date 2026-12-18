@@ -1,24 +1,34 @@
-// This adapter is bundled only into the self-contained browser demo.
-const DEMO_KEY = 'banne-standalone-v1';
+// The presentation stores sample orders and published changes locally.
+const hostedDemo = location.protocol !== 'file:';
+const demoStorage = hostedDemo ? sessionStorage : localStorage;
+const DEMO_KEY = hostedDemo ? 'banne-presentation-v1' : 'banne-standalone-v1';
 const DEMO_SESSION = DEMO_KEY + '-owner';
 
 function demoRead() {
-  return JSON.parse(localStorage.getItem(DEMO_KEY)) || {
+  return JSON.parse(demoStorage.getItem(DEMO_KEY)) || {
     published: seed, draft: null, revision: 0, orders: [], photos: {}
   };
 }
 
 function demoWrite(state) {
-  localStorage.setItem(DEMO_KEY, JSON.stringify(state));
+  demoStorage.setItem(DEMO_KEY, JSON.stringify(state));
 }
 
 function demoError(message, status = 400) {
   return Object.assign(new Error(message), { status });
 }
 
+const demoPhotos = new Map();
+
 window.banneDemoAsset = (path) => {
-  if (path.startsWith('/api/photo?id=')) return demoRead().photos[path] || '';
-  return bundledAssets[path] || path;
+  if (!path.startsWith('/api/photo?id=')) return bundledAssets[path] || path;
+  if (demoPhotos.has(path)) return demoPhotos.get(path);
+  const recorded = demoRead().photos[path];
+  if (!recorded || !hostedDemo) return recorded || '';
+  const bytes = Uint8Array.from(atob(recorded.split(',')[1]), (character) => character.charCodeAt(0));
+  const asset = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
+  demoPhotos.set(path, asset);
+  return asset;
 };
 
 window.banneDemoRequest = async (target, payload) => {

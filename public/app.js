@@ -20,6 +20,7 @@ let activePhoto = 0;
 let wantedPhoto = 0;
 let photoRevision = 0;
 let token = browser ? newToken() : '';
+const cartKey = portable ? 'banne-demo-cart' : 'banne-cart';
 const cart = browser ? readCart() : new Map();
 
 function newToken() {
@@ -30,13 +31,13 @@ function newToken() {
 
 function readCart() {
   try {
-    const stored = JSON.parse(sessionStorage.getItem('banne-cart') || '{}');
+    const stored = JSON.parse(sessionStorage.getItem(cartKey) || '{}');
     return new Map(Object.entries(stored).filter(([, quantity]) => Number.isInteger(quantity) && quantity > 0 && quantity <= 20));
   } catch { return new Map(); }
 }
 
 function persistCart() {
-  try { sessionStorage.setItem('banne-cart', JSON.stringify(Object.fromEntries(cart))); } catch {}
+  try { sessionStorage.setItem(cartKey, JSON.stringify(Object.fromEntries(cart))); } catch {}
 }
 
 export const esc = (value = '') => String(value).replace(/[&<>"']/g, (c) =>
@@ -75,7 +76,8 @@ const phone = '<a href="tel:' + shop.tel + '">' + shop.phone + '</a>';
 const address = esc(shop.street) + '<br>' + esc(shop.city);
 
 function headerMarkup() {
-  return (draft ? '<div class="draft-banner">Owner draft <a href="' + url('/owner') + '">Back to editor ' + arrow + '</a></div>' : '') +
+  const presentation = portable ? '<div class="presentation-banner">Presentation demo <span>Sample orders and edits stay in this browser.</span></div>' : '';
+  return presentation + (draft ? '<div class="draft-banner">Owner draft <a href="' + url('/owner') + '">Back to editor ' + arrow + '</a></div>' : '') +
     '<header class="masthead"><div class="page-width nav"><a class="brand" href="' + url('/') + '">' + logo +
     '</a><nav aria-label="Main navigation">' +
     [['menu', 'Menu'], ['visit', 'Visit']].map(([id, label]) =>
@@ -145,17 +147,18 @@ function heroFrame(index) {
   const price = product?.soldOut ? 'Sold out' : product ? money(product.cents) : '';
   return {
     photo,
+    item: product?.id || '',
     cutout: photo.src.startsWith('/assets/case-'),
     caption: '<span>' + esc(product?.name || photo.alt) + '</span>' + (price ? '<span>' + esc(price) + '</span>' : '')
   };
 }
 
 function heroFigure(index) {
-  const { photo, cutout, caption } = heroFrame(index);
+  const { photo, item, cutout, caption } = heroFrame(index);
   return '<figure class="hero-figure ' + (index ? 'hero-secondary' : 'hero-primary') + '"' +
     (index && content.photos.length === 1 ? ' hidden' : '') + '><div class="hero-image' +
     (cutout ? ' is-cutout' : '') + '" id="' + (index ? 'hero-companion' : 'hero-image') + '">' +
-    image(photo, 'width="720" height="520" ' + (index ? '' : 'fetchpriority="high" ') + 'draggable="false" data-hero-photo') +
+    image(photo, 'width="720" height="520" ' + (index ? '' : 'fetchpriority="high" ') + 'draggable="false" data-hero-photo data-product="' + item + '"') +
     '</div><figcaption class="hero-caption" id="' + (index ? 'companion-caption"' : 'hero-caption" aria-live="polite"') +
     '>' + caption + '</figcaption></figure>';
 }
@@ -191,10 +194,11 @@ async function showPhoto(index) {
   main.querySelectorAll('.hero-figure').forEach((figure, index) => {
     const well = figure.querySelector('.hero-image');
     const previous = well.querySelector('[data-hero-photo]');
-    const { photo, cutout, caption } = heroFrame(index);
+    const { photo, item, cutout, caption } = heroFrame(index);
     const next = previous.cloneNode();
     next.src = asset(photo.src);
     next.alt = photo.alt;
+    next.dataset.product = item;
     next.removeAttribute('fetchpriority');
     if (motion) {
       well.querySelector('.hero-ghost')?.remove();
@@ -358,7 +362,7 @@ function order() {
     '<div id="bag">' + bag() + '</div><form id="checkout-form"><div class="form-pair"><label>Pickup date<select required name="date">' +
     '<option value="">Choose date</option>' + dates.map((date) => '<option value="' + date + '">' + dateLabel(date) + '</option>').join('') +
     '</select></label><label>Pickup time<select required name="time" disabled><option value="">Choose time</option></select></label></div>' +
-    '<p class="field-hint">Times are local to San Jose.</p><label>Name<input name="name" autocomplete="name" required maxlength="90"></label>' +
+    '<p class="field-hint">Times are local to San Jose.</p>' + (portable && !draft ? '<button type="button" class="link-button sample-details" data-fill-sample>Use sample details</button>' : '') + '<label>Name<input name="name" autocomplete="name" required maxlength="90"></label>' +
     '<label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="24"></label>' +
     '<label>Notes <span class="muted">(optional)</span><textarea name="notes" rows="2" maxlength="500"></textarea></label>' +
     '<p id="checkout-status" class="form-status" role="status"></p><button type="submit" class="button order-submit"' +
@@ -606,6 +610,16 @@ function start() {
   main.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
+    if (button.hasAttribute('data-fill-sample')) {
+      const form = button.form;
+      form.elements.name.value = 'Demo Pickup';
+      form.elements.phone.value = '4085550190';
+      if (!form.elements.date.value && form.elements.date.options.length > 1) {
+        form.elements.date.selectedIndex = 1;
+        form.elements.date.dispatchEvent(new Event('change'));
+      }
+      if (!form.elements.time.value && form.elements.time.options.length > 1) form.elements.time.selectedIndex = 1;
+    }
     if (button.dataset.slide !== undefined) showPhoto(Number(button.dataset.slide));
     if (button.dataset.quantity) updateCart(...button.dataset.quantity.split(':'), button);
     if (button.dataset.remove) updateCart(button.dataset.remove, 'clear', button);
