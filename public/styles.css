@@ -414,8 +414,8 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 .split-mark { position: absolute; z-index: 1; top: 50%; left: 50%; width: min(52%, 17rem); height: auto; transform: translate(-50%, -50%); }
 .split-copy { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: clamp(2rem, 4vw, 3.5rem) clamp(2.5rem, 5vw, 5rem) clamp(2.5rem, 5vw, 5rem);
   background: var(--brick); color: var(--white); overflow: hidden; }
-.split-meta { position: relative; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 1rem; padding-bottom: 1rem;
-  border-bottom: 1px solid #ffffff40; font-size: .82rem; line-height: 1.4; color: #ffffffcc; }
+.split-meta { position: relative; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 1rem;
+  font-size: .82rem; line-height: 1.4; color: #ffffffcc; }
 .split-meta span:nth-child(2) { text-align: center; }
 .split-meta span:last-child { text-align: right; }
 .split-spiral { position: absolute; right: -8%; top: 12%; width: min(62%, 26rem); pointer-events: none; }
