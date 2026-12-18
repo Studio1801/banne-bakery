@@ -160,6 +160,13 @@ const reels = [
   { file: 'roast-beef', title: 'Roast beef sandwich' }
 ];
 
+function splitSection() {
+  return '<section class="split"><div class="split-photo"><img src="' + asset('/assets/home-sourdough.webp') + '" alt="Sourdough loaves fresh from the oven" width="1400" height="1400" loading="lazy">' +
+    '<img class="split-mark" src="' + asset('/assets/logo-white.svg') + '" alt="" width="215" height="74"></div>' +
+    '<div class="split-copy"><h2>Baked here, every morning.</h2><p>Bread, pastries and sandwiches, made in the building on Jackson Street.</p>' +
+    '<a class="split-link" href="' + url('/story') + '">Our story ' + arrow + '</a></div></section>';
+}
+
 function reelSection() {
   return '<section class="reels" aria-labelledby="reels-title"><div class="reels-head"><h2 id="reels-title">From the kitchen</h2>' +
     '<a href="' + shop.instagram + '">@banne.sj</a></div><div class="reels-track" tabindex="0" aria-label="Bakery videos">' +
@@ -304,7 +311,7 @@ function home() {
       '" aria-pressed="' + (index === activePhoto) + '"' + (index === activePhoto && !heroPaused ? ' class="is-running"' : '') + '><i></i></button>').join('') +
     '<button type="button" class="hero-pause" data-hero-pause aria-pressed="' + heroPaused + '">' + (heroPaused ? 'Play' : 'Pause') + '</button></div>' +
     '<a class="hero-hours" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></section>' +
-    reelSection() +
+    reelSection() + splitSection() +
     '<div class="home-visit-wrap"><section class="page-width home-visit"><h2>' + esc(content.visitTitle) + '</h2><p>' + address + '</p>' + phone +
     '<a class="button" href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></section></div>';
 }
