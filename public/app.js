@@ -650,12 +650,15 @@ function wireNavigation() {
     page = destination;
     params = address.searchParams;
     current = routeKey(address);
-    if (menuFilter) filterMenu();
-    else {
+    if (menuFilter) { filterMenu(); window.scrollTo(0, position); return; }
+    const swap = () => {
       drawPage();
       if (!restore) main.focus({ preventScroll: true });
-    }
-    window.scrollTo(0, position);
+      window.scrollTo(0, position);
+    };
+    // A soft crossfade between pages where the browser supports it.
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap);
+    else swap();
   }
 
   document.addEventListener('click', (event) => {

@@ -421,3 +421,38 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
   .split-photo { aspect-ratio: 1; }
   .split-copy { padding-block: 3.5rem; }
 }
+
+/* Motion. Quick, quiet, and only in answer to something the visitor did. */
+:root { --ease-out: cubic-bezier(.22, .8, .24, 1); }
+.button { transition: background-color .25s var(--ease-out), border-color .25s var(--ease-out), transform .16s var(--ease-out); }
+.button:active { transform: translateY(1px) scale(.975); transition-duration: .06s; }
+
+/* Text links: the underline wipes away and draws back in on hover. */
+.split-link, .hero-hours, .reels-head a, .story-end > a:not(.button), .site-footer a:not(.footer-logo), .visit-facts a, .visit-block a:not(.button) {
+  text-decoration: none; padding-bottom: 2px;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+}
+.split-link:hover, .hero-hours:hover, .reels-head a:hover, .story-end > a:not(.button):hover, .site-footer a:not(.footer-logo):hover, .visit-facts a:hover, .visit-block a:not(.button):hover {
+  animation: underline-redraw .6s var(--ease-out);
+}
+@keyframes underline-redraw {
+  0% { background-size: 100% 1px; background-position: 100% 100%; }
+  45% { background-size: 0 1px; background-position: 100% 100%; }
+  46% { background-size: 0 1px; background-position: 0 100%; }
+  100% { background-size: 100% 1px; background-position: 0 100%; }
+}
+.split-link span[aria-hidden], .hero-hours span[aria-hidden], .story-end > a span[aria-hidden] { display: inline-block; transition: transform .25s var(--ease-out); }
+.split-link:hover span[aria-hidden], .hero-hours:hover span[aria-hidden], .story-end > a:hover span[aria-hidden] { transform: translate(2px, -2px); }
+
+/* Page changes: the page fades out and the next one settles in. The header stays put. */
+.masthead { view-transition-name: masthead; }
+#main { view-transition-name: page; }
+::view-transition-group(masthead) { animation: none; }
+::view-transition-group(page) { animation-duration: 0s; }
+::view-transition-old(page) { animation: page-out .16s ease-in both; }
+::view-transition-new(page) { animation: page-in .48s var(--ease-out) .04s both; }
+::view-transition-old(root) { animation: page-out .16s ease-in both; }
+::view-transition-new(root) { animation: page-fade .36s ease-out both; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes page-fade { from { opacity: 0; } }

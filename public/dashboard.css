@@ -146,3 +146,52 @@ progress { width: 100%; height: 6px; accent-color: var(--blue); }
   .special .quiet { justify-self: start; grid-column: 1 / -1; }
   .savebar-row .quiet { display: none; }
 }
+
+/* Motion: short, soft, and only after something was clicked. */
+:root { --ease-out: cubic-bezier(.22, .8, .24, 1); interpolate-size: allow-keywords; }
+.primary, .secondary, .quiet { transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), color .2s, opacity .2s, transform .16s var(--ease-out), box-shadow .2s; }
+.primary:active:not(:disabled), .secondary:active, .quiet:active { transform: scale(.97); transition-duration: .06s; }
+.secondary:hover { box-shadow: 0 1px 0 #0000000d, 0 4px 10px -6px #0003; }
+input, textarea { transition: border-color .2s var(--ease-out), outline-color .2s, background-color .2s; }
+.check input { transition: transform .15s var(--ease-out); }
+.check input:active { transform: scale(.88); }
+
+/* Tabs: one line slides between them. */
+.tabs { position: relative; }
+.tabs button { transition: color .2s var(--ease-out); border-bottom-color: transparent !important; }
+.tab-ink { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--blue); border-radius: 2px; pointer-events: none; }
+.tab-ink.is-moving { transition: transform .38s var(--ease-out), width .38s var(--ease-out); }
+
+/* A tab's panels settle in one after another. */
+#view.is-entering > * { animation: rise .42s var(--ease-out) both; }
+#view.is-entering > :nth-child(2) { animation-delay: .04s; }
+#view.is-entering > :nth-child(3) { animation-delay: .08s; }
+#view.is-entering > :nth-child(4) { animation-delay: .12s; }
+#view.is-entering > :nth-child(5) { animation-delay: .16s; }
+#view.is-entering > :nth-child(n+6) { animation-delay: .2s; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* Added and moved items glow briefly; removed ones fold away. */
+.menu-row.is-entering, .item.is-entering, .special.is-entering, .section-card.is-entering { animation: arrive .7s var(--ease-out); }
+@keyframes arrive { 0% { opacity: 0; transform: translateY(-4px); background-color: var(--blue-soft); } 35% { opacity: 1; transform: none; background-color: var(--blue-soft); } }
+.is-leaving { animation: depart .2s ease-in both; pointer-events: none; }
+@keyframes depart { to { opacity: 0; transform: scale(.98); } }
+
+/* Menu sections open smoothly. */
+.section-card::details-content { height: 0; overflow: clip; transition: height .35s var(--ease-out), content-visibility .35s allow-discrete; }
+.section-card[open]::details-content { height: auto; }
+.section-card > summary { transition: background-color .2s; border-radius: 10px; }
+.section-card > summary:hover { background: #faf9f6; }
+.section-card > summary::before { transition: transform .3s var(--ease-out); }
+
+/* Saving */
+.primary.is-busy { pointer-events: none; color: transparent; position: relative; }
+.primary.is-busy::after { content: ""; position: absolute; width: 1.1rem; height: 1.1rem; border: 2px solid #fff6; border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.primary.is-done { background: var(--ok); border-color: var(--ok); opacity: 1; }
+.status.is-fresh { animation: fresh .35s var(--ease-out); }
+@keyframes fresh { from { opacity: 0; transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, *::details-content { animation: none !important; transition: none !important; }
+}

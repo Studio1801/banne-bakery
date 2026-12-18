@@ -16,6 +16,7 @@ let busy = false;
 const invalid = new Set();
 const uploading = new Map(); // path -> percent
 
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const dirty = () => state && JSON.stringify(state) !== JSON.stringify(saved);
@@ -260,19 +261,44 @@ function render() {
   app.innerHTML = '<header class="top"><div class="top-row"><img src="/assets/logo.svg" alt="B’anne Japantown" width="215" height="74"><strong>Website editor</strong>' +
     '<span class="spacer"></span><a href="/" target="_blank" rel="noopener">View website ↗</a>' + (open ? '' : '<button type="button" class="quiet" data-act="signout">Sign out</button>') + '</div>' +
     '<nav class="tabs" role="tablist" aria-label="Parts of the website">' + tabs.map(([id, label]) =>
-      '<button type="button" role="tab" data-act="tab" data-tab="' + id + '" aria-selected="' + (id === tab) + '">' + label + '</button>').join('') + '</nav></header>' +
+      '<button type="button" role="tab" data-act="tab" data-tab="' + id + '" aria-selected="' + (id === tab) + '">' + label + '</button>').join('') +
+      '<span class="tab-ink" aria-hidden="true"></span></nav></header>' +
     '<main id="view">' + views[tab]() + '</main>' +
     '<div class="savebar"><div class="savebar-row"><p class="status" role="status" aria-live="polite"></p>' +
     '<button type="button" class="quiet" data-act="undo">Undo changes</button><button type="button" class="primary" data-act="save">Save changes</button></div></div>' +
     '<input type="file" id="picker" hidden>';
   updateBar();
+  moveInk(false);
   scrollTo(0, scroll);
   if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 
+// The line under the tabs slides to the chosen tab.
+function moveInk(animate) {
+  const ink = app.querySelector('.tab-ink');
+  const current = app.querySelector('[data-tab][aria-selected="true"]');
+  if (!ink || !current) return;
+  ink.classList.toggle('is-moving', animate && !still());
+  ink.style.transform = 'translateX(' + current.offsetLeft + 'px)';
+  ink.style.width = current.offsetWidth + 'px';
+}
+addEventListener('resize', () => moveInk(false));
+
+// Fresh content eases in; the list item that was just added gets a gentle highlight.
+function enter(element) {
+  if (!element || still()) return;
+  element.classList.remove('is-entering');
+  void element.offsetWidth;
+  element.classList.add('is-entering');
+  clearTimeout(element.enterTimer);
+  element.enterTimer = setTimeout(() => element.classList.remove('is-entering'), 900);
+}
+
 function rerenderView() {
   const scroll = scrollY;
-  app.querySelector('#view').innerHTML = views[tab]();
+  const view = app.querySelector('#view');
+  view.classList.remove('is-entering');
+  view.innerHTML = views[tab]();
   scrollTo(0, scroll);
   updateBar();
 }
@@ -283,8 +309,11 @@ function updateBar() {
   const changed = dirty();
   const text = status.text || (changed ? 'You have unsaved changes.' : 'All changes are saved and live.');
   const kind = status.kind || (changed ? 'is-dirty' : '');
-  bar.className = 'status ' + kind;
-  bar.innerHTML = text;
+  if (bar.innerHTML !== text) {
+    bar.innerHTML = text;
+    if (!still()) { bar.classList.remove('is-fresh'); void bar.offsetWidth; }
+    bar.className = 'status ' + kind + (still() ? '' : ' is-fresh');
+  } else bar.className = 'status ' + kind + (bar.classList.contains('is-fresh') ? ' is-fresh' : '');
   app.querySelector('[data-act="save"]').disabled = busy || !changed;
   app.querySelector('[data-act="undo"]').hidden = !changed || busy;
 }
@@ -339,10 +368,16 @@ app.addEventListener('click', async (event) => {
   const index = Number(control.dataset.index);
   status = { kind: '', text: '' };
   if (act === 'tab') {
+    if (control.dataset.tab === tab) return;
     tab = control.dataset.tab;
     history.replaceState(null, '', '?tab=' + tab);
-    render();
-    scrollTo(0, 0);
+    app.querySelectorAll('[data-tab]').forEach((button) => button.setAttribute('aria-selected', String(button.dataset.tab === tab)));
+    moveInk(true);
+    const view = app.querySelector('#view');
+    view.innerHTML = views[tab]();
+    scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
+    enter(view);
+    updateBar();
     return;
   }
   if (act === 'save') return save();
@@ -356,9 +391,11 @@ app.addEventListener('click', async (event) => {
     saved = state = null;
     return signinScreen();
   }
+  let moved = null;
   if (act === 'move') {
     const list = getAt(path);
     const to = index + Number(control.dataset.dir);
+    moved = to;
     [list[index], list[to]] = [list[to], list[index]];
     if (path === 'menu') swapOpen(index, to);
   }
@@ -366,6 +403,7 @@ app.addEventListener('click', async (event) => {
     const list = getAt(path);
     if (path === 'menu' && !confirm('Remove the whole “' + (list[index].title || 'untitled') + '” section and its ' + list[index].items.length + ' items?')) return;
     if (path === 'photos' && list.length === 1) return say('is-error', 'Keep at least one slideshow photo.');
+    await leave(control.closest('.menu-row, .section-card, .item'));
     list.splice(index, 1);
     if (path === 'menu') openSections.clear();
   }
@@ -376,6 +414,7 @@ app.addEventListener('click', async (event) => {
     openSections.add(index);
     rerenderView();
     const rows = app.querySelectorAll('[data-section="' + index + '"] .menu-row');
+    enter(rows[rows.length - 1]);
     rows[rows.length - 1]?.querySelector('input')?.focus();
     return;
   }
@@ -386,7 +425,7 @@ app.addEventListener('click', async (event) => {
   if (act === 'add-story') state.story.sections.push({ heading: '', text: '', photo: null, caption: '' });
   if (act === 'day-open') state.hours[control.dataset.day] = control.checked ? ['08:00', '14:00'] : null;
   if (act === 'special-closed') state.exceptions[control.dataset.date] = control.checked ? null : ['08:00', '14:00'];
-  if (act === 'special-remove') delete state.exceptions[control.dataset.date];
+  if (act === 'special-remove') { await leave(control.closest('.special')); delete state.exceptions[control.dataset.date]; }
   if (act === 'special-add') {
     const day = new Date();
     let date;
@@ -396,7 +435,17 @@ app.addEventListener('click', async (event) => {
   }
   if (act === 'pick' || act === 'append') return pick(control);
   rerenderView();
+  if (moved !== null) enter(app.querySelector('[data-path="' + path + '"][data-index="' + moved + '"]')?.closest('.menu-row, .section-card, .item'));
+  if (act === 'add-section') enter(app.querySelector('[data-section="' + (state.menu.length - 1) + '"]'));
+  if (act === 'add-story') { const items = app.querySelectorAll('#view .panel:nth-of-type(2) .item'); enter(items[items.length - 1]); }
+  if (act === 'special-add') { const rows = app.querySelectorAll('.special'); enter([...rows].find((row) => row.querySelector('[data-special]')?.value === Object.keys(state.exceptions).sort().at(-1)) || rows[rows.length - 1]); }
 });
+
+function leave(element) {
+  if (!element || still()) return Promise.resolve();
+  element.classList.add('is-leaving');
+  return new Promise((resolve) => setTimeout(resolve, 200));
+}
 
 function swapOpen(a, b) {
   const hadA = openSections.has(a), hadB = openSections.has(b);
@@ -524,6 +573,7 @@ async function save() {
   const missing = state.menu.flatMap((section) => section.items).some((item) => !item.name.trim());
   if (missing) return say('is-error', 'A menu item has no name. Add one or remove the item.');
   busy = true;
+  app.querySelector('[data-act="save"]').classList.add('is-busy');
   say('', 'Saving…');
   try {
     const result = await api('save', { content: state });
@@ -532,8 +582,14 @@ async function save() {
     busy = false;
     status = { kind: 'is-ok', text: 'Saved. Your changes are live. <a href="/" target="_blank" rel="noopener">View website ↗</a>' };
     rerenderView();
+    const button = app.querySelector('[data-act="save"]');
+    button.classList.remove('is-busy');
+    button.classList.add('is-done');
+    button.textContent = 'Saved';
+    setTimeout(() => { button.classList.remove('is-done'); button.textContent = 'Save changes'; }, 1800);
   } catch (error) {
     busy = false;
+    app.querySelector('[data-act="save"]')?.classList.remove('is-busy');
     if (error.status === 401) return signinScreen('You were signed out. Sign in again, then save.');
     say('is-error', esc(error.message));
   }
