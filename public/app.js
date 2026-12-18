@@ -472,16 +472,20 @@ function filterMenu() {
 function visit() {
   const clock = localClock();
   const special = Object.entries(content.exceptions).filter(([date]) => date >= clock.date).sort(([a], [b]) => a.localeCompare(b));
-  return '<div class="page-width subpage visit-page"><header class="page-heading"><h1>' + esc(content.visitTitle) + '</h1></header><div class="visit-grid">' +
-    '<div class="visit-details"><h2>B’anne Bakery</h2><p>' + address + '</p><p>' + phone + '<br><a href="' + shop.instagram + '">Instagram ' + arrow +
-    '</a></p><a class="button" href="' + shop.maps + '">Get directions ' + arrow + '</a></div>' +
-    image(content.visitPhoto, 'width="1000" height="780"') + '</div><section class="visit-hours"><div><h2>Regular hours</h2>' +
-    schedule(weekdays.map((index) => [dayNames[index], content.hours[index]])) + '</div>' +
-    (special.length ? '<div><h2>Special hours</h2>' + schedule(special.map(([date, hours]) => [dateLabel(date), hours])) + '</div>' : '') + '</section></div>';
+  return '<div class="page-width subpage visit-page"><header class="page-heading"><h1>' + esc(content.visitTitle) + '</h1>' +
+    '<p>Walk in at 224 Jackson Street in Japantown. Bread comes out of the oven through the morning, so the counter looks different at 8:00 am than it does at noon.</p></header>' +
+    '<div class="visit-grid"><div class="visit-details">' +
+    '<div class="visit-block"><h2>Find us</h2><p>' + address + '</p><p>' + phone + '<br><a href="' + shop.instagram + '">Instagram ' + arrow + '</a></p>' +
+    '<a class="button" href="' + shop.maps + '">Get directions ' + arrow + '</a></div>' +
+    '<div class="visit-block"><h2>Hours</h2>' + schedule(weekdays.map((index) => [dayNames[index], content.hours[index]])) + '</div>' +
+    (special.length ? '<div class="visit-block"><h2>Special hours</h2>' +
+      schedule(special.map(([date, hours]) => [dateLabel(date), hours])) + '</div>' : '') +
+    '</div><figure class="visit-photo">' + image(content.visitPhoto, 'width="1000" height="780" loading="lazy"') +
+    '<figcaption>The counter on a Saturday morning.</figcaption></figure></div></div>';
 }
 
 function schedule(entries) {
-  return '<dl class="schedule">' + entries.map(([label, time]) => '<div><dt>' + esc(label) + '</dt><dd>' +
+  return '<dl class="schedule">' + entries.map(([label, time]) => '<div' + (time ? '' : ' class="is-shut"') + '><dt>' + esc(label) + '</dt><dd>' +
     (time ? time.map(timeLabel).join(' to ') : 'Closed') + '</dd></div>').join('') + '</dl>';
 }
 

@@ -119,15 +119,18 @@ h3 { font-size: 1.3rem; }
 .add-button { min-width: 44px; }
 .menu-bag { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); display: flex; justify-content: end; margin-top: 1rem; pointer-events: none; }
 .menu-bag a { pointer-events: auto; }
-.visit-grid { display: grid; grid-template-columns: .7fr 1.3fr; align-items: center; gap: 1.8rem; }
-.visit-grid img { width: 100%; height: auto; }
-.visit-details h2, .visit-hours h2 { font-size: clamp(2rem, 3.6vw, 3.3rem); }
-.visit-details p { margin-block: .8rem; }
-.visit-details .button { margin-top: .5rem; }
-.visit-hours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 4rem; margin-top: 3rem; }
-.schedule { margin-block: .8rem 0; }
+.visit-grid { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); align-items: start; gap: clamp(1.8rem, 4vw, 3.5rem); }
+.visit-details { display: grid; gap: 1.9rem; }
+.visit-block h2 { font-size: 1.15rem; }
+.visit-block p { margin-block: .7rem; line-height: 1.55; }
+.visit-block .button { margin-top: .9rem; }
+.visit-photo { margin: 0; }
+.visit-photo img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.visit-photo figcaption { margin-top: .7rem; font-size: .9rem; color: var(--muted); }
+.schedule { margin-block: .7rem 0; }
 .schedule div { display: flex; justify-content: space-between; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid var(--rule); }
 .schedule dd { margin: 0; text-align: right; }
+.schedule .is-shut { color: var(--muted); }
 .mobile-review { display: none; }
 .order-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(295px, .7fr); gap: clamp(1.1rem, 5vw, 5rem); align-items: start; }
 .order-group summary, .editor-section > summary, .owner-order > summary { cursor: pointer; min-height: 55px; }
@@ -212,11 +215,11 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
   .feature-inside > div { padding: 1.45rem 1.1rem 1.8rem; }
   .footer-top { align-items: start; flex-direction: column; }
   .footer-logo { align-self: start; }
-  .order-grid, .visit-grid, .visit-hours { grid-template-columns: minmax(0, 1fr); }
+  .order-grid, .visit-grid { grid-template-columns: minmax(0, 1fr); }
   .mobile-review { display: flex; position: sticky; top: .5rem; z-index: 1; justify-content: end; padding-block: .35rem; pointer-events: none; }
   .mobile-review a { pointer-events: auto; }
   .checkout { scroll-margin-top: 1rem; }
-  .visit-grid img { grid-row: 1; }
+  .visit-photo { grid-row: 1; }
   .edit-hours-row { grid-template-columns: minmax(60px, 1fr) minmax(56px, 1fr) minmax(95px, 1.25fr) minmax(95px, 1.25fr); }
   .edit-hours-row button { grid-column: 3 / -1; justify-self: end; }
 }
