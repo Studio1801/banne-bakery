@@ -2,7 +2,7 @@ import { readPublished, writePublished, storeMedia, shownUrl, resolveMedia } fro
 
 // B’anne website editor. Loads the site content, edits it in place, and saves it back in one go.
 const app = document.querySelector('#app');
-const tabs = [['home', 'Home page'], ['videos', 'Videos'], ['menu', 'Menu'], ['story', 'Our story'], ['events', 'Events'], ['orders', 'Catering orders'], ['visit', 'Visit & hours'], ['business', 'Business info']];
+const tabs = [['home', 'Home page'], ['videos', 'Videos'], ['menu', 'Menu'], ['story', 'Our story'], ['events', 'Events'], ['orders', 'Catering orders'], ['reviews', 'Reviews'], ['visit', 'Visit & hours'], ['business', 'Business info']];
 const editable = ['title', 'intro', 'photos', 'visitTitle', 'visitIntro', 'visitPhoto', 'visitCaption', 'hours', 'exceptions',
   'business', 'reelsTitle', 'reels', 'split', 'menu', 'menuNote', 'story', 'eventsTitle', 'eventsIntro', 'events', 'catering', 'orders', 'menuUpdated'];
 const dayOrder = [1, 2, 3, 4, 5, 6, 0];
@@ -92,6 +92,7 @@ async function load() {
   if (demo) await resolveMedia(state);
   render();
   setupPreview();
+  fetchReviews();
 }
 
 // ---------- Unpublished work is kept in this browser until it's published or discarded ----------
@@ -128,7 +129,7 @@ function clearDraft() { try { localStorage.removeItem(draftKey); } catch { /* ig
 // ---------- Preview: the real website, showing unpublished changes ----------
 
 const previewPages = [['home', 'Home', '/'], ['menu', 'Menu', '/menu'], ['story', 'Our story', '/story'], ['events', 'Events', '/events'], ['visit', 'Visit', '/visit']];
-const pageForTab = { home: 'home', videos: 'home', menu: 'menu', story: 'story', events: 'events', orders: 'events', visit: 'visit', business: 'visit' };
+const pageForTab = { home: 'home', videos: 'home', menu: 'menu', story: 'story', events: 'events', orders: 'events', reviews: 'home', visit: 'visit', business: 'visit' };
 const preview = { panel: null, frame: null, ready: false, page: 'home', device: 'desktop', open: false, timer: null, sent: '' };
 const wide = () => matchMedia('(min-width: 1180px)').matches;
 
@@ -468,6 +469,73 @@ Object.assign(views, {
   }
 });
 
+// ---------- Google reviews ----------
+
+const reviewState = { data: null, error: '', loading: false, fresh: new Set() };
+const seenKey = 'banne-reviews-seen';
+const readSeen = () => { try { return localStorage.getItem(seenKey) || ''; } catch { return ''; } };
+
+function fetchReviews(fresh = false) {
+  if (reviewState.loading) return;
+  reviewState.loading = true;
+  if (tab === 'reviews') rerenderView();
+  api('reviews' + (fresh ? '?fresh=1' : '')).then((data) => {
+    reviewState.data = data;
+    reviewState.error = '';
+    const seen = readSeen();
+    // Reviews newer than the last visit to this tab get a New label, and the tab gets a dot until it's opened.
+    reviewState.fresh = new Set((data.reviews || []).filter((review) => seen && review.time > seen).map((review) => review.time));
+    app.querySelector('[data-tab="reviews"]')?.classList.toggle('has-new', reviewState.fresh.size > 0 && tab !== 'reviews');
+    if (!seen && data.reviews?.length) markSeen();
+  }).catch((error) => { reviewState.error = error.message; })
+    .finally(() => { reviewState.loading = false; if (tab === 'reviews') { rerenderView(); markSeen(); } });
+}
+
+function markSeen() {
+  const newest = reviewState.data?.reviews?.[0]?.time;
+  if (newest) { try { localStorage.setItem(seenKey, newest); } catch { /* ignore */ } }
+  app.querySelector('[data-tab="reviews"]')?.classList.remove('has-new');
+}
+
+// Google is checked again every few minutes while the editor is open.
+setInterval(() => { if (state && reviewState.data?.mode === 'live' && !document.hidden) fetchReviews(); }, 5 * 60000);
+
+const starRow = (rating) => '<span class="stars" role="img" aria-label="' + rating + ' out of 5 stars">' +
+  [1, 2, 3, 4, 5].map((n) => '<span' + (n <= Math.round(rating) ? ' class="on"' : '') + '>★</span>').join('') + '</span>';
+
+function ago(stamp) {
+  const minutes = Math.round((Date.now() - Date.parse(stamp)) / 60000);
+  return minutes < 1 ? 'just now' : minutes < 60 ? minutes + ' min ago' : new Date(stamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+views.reviews = function reviewsView() {
+  const { data, error, loading } = reviewState;
+  if (!data && !error && !loading) setTimeout(() => fetchReviews());
+  const intro = '<p class="intro">What people are saying about B’anne on Google. This page only shows reviews; replies are written on Google.</p>';
+  if (!data) return intro + (error ? '<div class="notice" role="alert"><strong>Reviews didn’t load.</strong> ' + esc(error) + '</div>' : '<p class="hint">Checking Google…</p>');
+  const live = data.mode === 'live';
+  const total = data.count || 0;
+  return intro +
+    (live ? '' : '<div class="notice is-demo"><strong>Snapshot from ' + esc(new Date(data.takenAt + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })) + '.</strong> ' +
+      'Connect a Google Places API key and this page checks Google every few minutes, with the newest reviews and a dot on the tab when one comes in.</div>') +
+    (data.warning ? '<div class="notice" role="status">' + esc(data.warning) + '</div>' : '') +
+    '<section class="panel review-summary"><div class="score"><strong>' + (data.rating ?? '–') + '</strong><div>' + starRow(data.rating || 0) +
+    '<span>' + total + ' review' + (total === 1 ? '' : 's') + ' on Google</span></div></div>' +
+    (data.breakdown ? '<div class="bars">' + [5, 4, 3, 2, 1].map((n) => '<div class="bar"><span>' + n + ' ★</span><progress max="' + total + '" value="' + data.breakdown[n] + '" aria-label="' + n + ' stars"></progress><span>' + data.breakdown[n] + '</span></div>').join('') + '</div>' : '') +
+    '<div class="media-actions review-actions"><a class="secondary" href="' + esc(data.mapsUrl) + '" target="_blank" rel="noopener">Open on Google Maps ↗</a>' +
+    (data.writeUrl ? '<button type="button" class="secondary" data-act="copy-review-link" data-link="' + esc(data.writeUrl) + '">Copy review link</button>' : '') +
+    '<span class="spacer"></span>' + (live ? '<span class="checked">' + (loading ? 'Checking…' : 'Checked ' + ago(data.checkedAt)) + '</span>' +
+      '<button type="button" class="quiet" data-act="reviews-refresh"' + (loading ? ' disabled' : '') + '>Check now</button>' : '') + '</div>' +
+    (data.writeUrl ? '<small class="hint">Send the review link to happy customers. It opens Google’s review box for B’anne straight away.</small>' : '') + '</section>' +
+    (live ? '<section class="panel"><h2>Newest reviews</h2><p class="help">Google shares up to five reviews at a time. <a href="' + esc(data.mapsUrl) + '" target="_blank" rel="noopener">See them all on Google Maps ↗</a></p>' +
+      (data.reviews.length ? data.reviews.map((review) => '<article class="review"><header><strong>' + (review.authorUrl ? '<a href="' + esc(review.authorUrl) + '" target="_blank" rel="noopener">' + esc(review.author) + '</a>' : esc(review.author)) + '</strong>' +
+        starRow(review.rating) + '<span class="when">' + esc(review.when) + '</span>' + (reviewState.fresh.has(review.time) ? '<span class="pill">New</span>' : '') + '</header>' +
+        (review.text ? '<p>' + esc(review.text) + '</p>' : '<p class="hint">Rating only, no written review.</p>') +
+        '<a class="quiet" href="https://business.google.com/reviews" target="_blank" rel="noopener">Reply on Google ↗</a></article>').join('') : '<p class="hint">No reviews yet.</p>') + '</section>'
+      : '<section class="panel"><h2>What people mention</h2><p class="help">The highlights Google picks out from B’anne’s reviews.</p><ul class="highlights">' +
+        data.highlights.map((line) => '<li>“' + esc(line) + '”</li>').join('') + '</ul></section>');
+};
+
 const orderSteps = (fulfilment) => [['received', 'Received'], ['confirmed', 'Confirmed'], ['baking', 'Baking'],
   ['ready', fulfilment === 'delivery' ? 'Out for delivery' : 'Ready for pickup'], ['done', fulfilment === 'delivery' ? 'Delivered' : 'Picked up']];
 const orderLink = (code) => location.origin + '/order-status?code=' + code;
@@ -687,6 +755,7 @@ app.addEventListener('click', async (event) => {
     enter(view);
     updateBar();
     if (preview.open) showPreviewPage(pageForTab[tab]);
+    if (tab === 'reviews') markSeen();
     return;
   }
   if (act === 'preview') return togglePreview();
@@ -763,6 +832,12 @@ app.addEventListener('click', async (event) => {
     const items = app.querySelectorAll('#view .panel:nth-of-type(2) .item');
     enter(items[items.length - 1]);
     items[items.length - 1]?.querySelector('input')?.focus();
+    return;
+  }
+  if (act === 'reviews-refresh') return fetchReviews(true);
+  if (act === 'copy-review-link') {
+    try { await navigator.clipboard.writeText(control.dataset.link); control.textContent = 'Copied'; setTimeout(() => { if (control.isConnected) control.textContent = 'Copy review link'; }, 1600); }
+    catch { say('', 'Copy this link: ' + esc(control.dataset.link)); }
     return;
   }
   if (act === 'copy-link') {

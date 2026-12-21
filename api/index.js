@@ -3,6 +3,7 @@ import * as storage from '../lib/storage.js';
 import { initialSite, photosOf, validateDraft } from '../lib/content.js';
 import { dateLabel, money, newOrder, timeLabel } from '../public/rules.js';
 import * as site from '../lib/site.js';
+import { loadReviews } from '../lib/reviews.js';
 
 const cloud = Boolean(process.env.VERCEL);
 const password = process.env.OWNER_PASSWORD || (!cloud ? 'banne-demo' : '');
@@ -12,7 +13,7 @@ const sessionSecret = process.env.SESSION_SECRET || (process.env.BLOB_READ_WRITE
 const ownerEnabled = Boolean(password && sessionSecret && (storage.ready || site.backend));
 // No OWNER_PASSWORD set: the website editor is open without sign-in. Setting the password turns sign-in back on.
 const openEditor = !process.env.OWNER_PASSWORD;
-const editorActions = ['site', 'save', 'blob-upload', 'media-upload'];
+const editorActions = ['site', 'save', 'blob-upload', 'media-upload', 'reviews'];
 const requestedLive = process.env.ORDER_MODE === 'live';
 const emailReady = ['RESEND_API_KEY', 'ORDER_FROM_EMAIL', 'STEVE_ORDER_EMAIL'].every((key) => process.env[key]);
 const mode = !storage.ready || (requestedLive && !emailReady) ? 'offline' : requestedLive ? 'live' : 'demo';
@@ -129,6 +130,7 @@ async function orderRequest(request) {
 }
 
 async function editorRoute(action, request) {
+  if (action === 'reviews') return json(await loadReviews({ fresh: new URL(request.url).searchParams.get('fresh') === '1' }));
   if (action === 'site') {
     const content = await site.loadSite({ fresh: true });
     return json({ content, backend: site.backend, problem: site.storageProblem });
@@ -204,7 +206,7 @@ const actions = {
   content: 'GET', editor: 'GET', orders: 'GET', photo: 'GET',
   order: 'POST', login: 'POST', logout: 'POST', draft: 'POST', publish: 'POST',
   discard: 'POST', upload: 'POST', retry: 'POST',
-  session: 'GET', 'order-status': 'GET', site: 'GET', media: 'GET', save: 'POST', 'blob-upload': 'POST', 'media-upload': 'POST'
+  session: 'GET', reviews: 'GET', 'order-status': 'GET', site: 'GET', media: 'GET', save: 'POST', 'blob-upload': 'POST', 'media-upload': 'POST'
 };
 
 export default {

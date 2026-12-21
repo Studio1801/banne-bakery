@@ -17,6 +17,13 @@ Catering orders tab gets a private page at `/order-status?code=XXXXXXXX` showing
 a message from the bakery. The order list is never sent with the public site content: `/api/order-status` returns one order
 for one code. In demo mode, orders live in the publishing browser, apart from the built-in example (`?code=EXAMPLE`).
 
+## Google reviews
+
+The editor's Reviews tab shows B'anne's Google rating, review count and newest reviews. Set `GOOGLE_PLACES_API_KEY`
+(a Google Cloud key with the Places API (New) enabled) in Vercel and the tab checks Google every few minutes; the server
+caches results for 10 minutes. `GOOGLE_PLACE_ID` is optional; without it the listing is looked up once by name and address.
+Without a key the tab shows a dated snapshot of the listing. Google's API returns at most five reviews per request.
+
 ## Website editor (/dashboard)
 
 Open `/dashboard` (also linked as **Owner** in the footer) to change the site without code: home page text and slideshow, videos, the full menu (names, prices, descriptions, sold out), the Our story page, opening and special hours, the Visit page, and business details such as phone and the online ordering link. Press **Save changes** and the site updates straight away.
