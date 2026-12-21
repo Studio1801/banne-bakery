@@ -7,8 +7,9 @@ const browser = typeof window !== 'undefined';
 const portable = browser && Boolean(window.banneDemoRequest);
 const pages = { home: 'B’anne Bakery | Japantown, San Jose', menu: 'Menu | B’anne Bakery',
   order: 'Pickup Order | B’anne Bakery', visit: 'Visit | B’anne Bakery', story: 'Our story | B’anne Bakery', owner: 'Owner | B’anne Bakery',
+  events: 'Events & catering | B’anne Bakery', 'order-status': 'Your catering order | B’anne Bakery',
   '404': 'Page not found | B’anne Bakery' };
-const publicPaths = new Map([['/', 'home'], ['/menu', 'menu'], ['/order', 'order'], ['/visit', 'visit'], ['/story', 'story']]);
+const publicPaths = new Map([['/', 'home'], ['/menu', 'menu'], ['/order', 'order'], ['/visit', 'visit'], ['/story', 'story'], ['/events', 'events'], ['/order-status', 'order-status']]);
 let params = new URLSearchParams(browser ? location.search : '');
 let page = browser ? (portable ? params.get('page') || 'home' : document.body.dataset.page) : 'home';
 if (!Object.hasOwn(pages, page)) page = '404';
@@ -16,6 +17,8 @@ const draft = browser && params.get('draft') === '1' && page !== 'owner';
 // Inside the editor's preview pane the site shows unpublished content sent by the editor, never the live copy.
 const previewing = browser && !portable && params.get('preview') === '1' && window.parent !== window;
 let navigateTo = null;
+let editorMode = ''; // 'browser' when the editor publishes into this browser (demo)
+let contentReady = false;
 const main = browser ? document.querySelector('#main') : null;
 const arrow = '<span aria-hidden="true">↗</span>';
 let content = seed;
@@ -83,7 +86,7 @@ let phone = '';
 let address = '';
 function applyBusiness() {
   const info = { ...seed.business, ...(content.business || {}) };
-  Object.assign(shop, { street: info.street, city: info.city, phone: info.phone, instagram: info.instagram, maps: info.maps,
+  Object.assign(shop, { street: info.street, city: info.city, phone: info.phone, instagram: info.instagram, maps: info.maps, email: info.email || '',
     currentOrder: info.orderUrl, tel: '+1' + info.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '') });
   orderUrl = esc(shop.currentOrder);
   phone = '<a href="tel:' + esc(shop.tel) + '">' + esc(shop.phone) + '</a>';
@@ -97,14 +100,14 @@ function headerMarkup() {
   return presentation + (draft ? '<div class="draft-banner">Owner draft <a href="' + url('/owner') + '">Back to editor ' + arrow + '</a></div>' : '') +
     '<header class="masthead"><div class="page-width nav"><a class="brand" href="' + url('/') + '">' + logo +
     '</a><nav aria-label="Main navigation">' +
-    [['/menu', 'Menu', 'menu'], ['/story', 'Story', 'story'], ['/visit', 'Visit', 'visit']].map(([href, label, id]) =>
+    [['/menu', 'Menu', 'menu'], ['/story', 'Story', 'story'], ['/events', 'Events', 'events'], ['/visit', 'Visit', 'visit']].map(([href, label, id]) =>
       '<a class="nav-link" href="' + (href.startsWith('/#') ? url('/') + href.slice(1) : url(href)) + '"' + (id && page === id ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') +
     '<a class="button nav-order" href="' + orderUrl + '">Order' + arrow + '<span class="cart-count" hidden>0</span></a></nav></div></header>';
 }
 
 function footerMarkup() {
   return '<footer class="site-footer"><div class="page-width footer-top">' +
-    '<a href="' + url('/') + '" class="footer-logo">' + footerLogo + '</a><p>' + address + '</p><p>' + esc(hoursSummary()) + '<br>' + phone +
+    '<a href="' + url('/') + '" class="footer-logo">' + footerLogo + '</a><p>' + address + '</p><p>' + esc(hoursSummary()) + '<br>' + phone + (shop.email ? '<br>' + emailLink() : '') +
     '</p><a href="' + esc(shop.instagram) + '">Instagram ' + arrow + '</a></div><div class="page-width footer-end">' +
     '<span>© B’anne Bakery</span><div><a href="' + shop.privacy + '">Privacy</a> <a href="' + shop.terms +
     '">Terms</a> <a href="/dashboard">Owner</a></div></div></footer>';
@@ -247,6 +250,119 @@ function storyPage() {
     }).join('') +
     (story.endPhotos.length ? '<div class="page-width story-pair">' + story.endPhotos.map((photo) => storyPhoto(photo.src, photo.alt, '', 'width="1000" height="1000"')).join('') + '</div>' : '') +
     '<div class="page-width story-end"><a class="button" href="' + url('/menu') + '">See the menu ' + arrow + '</a><a href="' + url('/visit') + '">Plan your visit ' + arrow + '</a></div></article>';
+}
+
+// ---------- Events & catering ----------
+
+const cleanCode = (value) => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+const showCode = (code) => code.length === 8 ? code.slice(0, 4) + '-' + code.slice(4) : code;
+const inUtc = (date, options) => new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'));
+const emailLink = (label) => '<a href="mailto:' + esc(shop.email) + '">' + esc(label || shop.email) + '</a>';
+
+function eventsPage() {
+  const today = localClock().date;
+  const upcoming = (content.events || []).map((event, index) => ({ ...event, index }))
+    .filter((event) => event.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const photo = content.catering.photo;
+  return '<div class="page-width subpage events-page"><header class="page-heading"><h1>' + esc(content.eventsTitle) + '</h1>' +
+    (content.eventsIntro ? '<p>' + esc(content.eventsIntro) + '</p>' : '') + '</header>' +
+    (photo ? '<figure class="events-photo">' + image(photo, 'width="1700" height="581"') + '</figure>' : '') +
+    '<div class="events-grid"><section class="events-list" aria-labelledby="events-coming"><h2 id="events-coming">Coming up</h2>' +
+    (upcoming.length ? '<ol>' + upcoming.map((event) => {
+      const when = [event.time, event.place].filter(Boolean).map(esc).join(', ');
+      return '<li class="event" data-event="' + event.index + '"><time class="event-date" datetime="' + esc(event.date) + '"><span>' + inUtc(event.date, { month: 'short' }) +
+        '</span><strong>' + inUtc(event.date, { day: 'numeric' }) + '</strong><span>' + inUtc(event.date, { weekday: 'short' }) + '</span></time>' +
+        '<div class="event-body"><h3>' + esc(event.name) + '</h3>' + (when ? '<p class="event-when">' + when + '</p>' : '') +
+        (event.text ? '<p>' + esc(event.text) + '</p>' : '') + (event.link ? '<a href="' + esc(event.link) + '">Details ' + arrow + '</a>' : '') + '</div></li>';
+    }).join('') + '</ol>'
+      : '<p class="events-empty">Nothing on the calendar right now. New dates go up here first, and on <a href="' + esc(shop.instagram) + '">Instagram ' + arrow + '</a></p>') +
+    '</section>' + cateringBlock() + '</div></div>';
+}
+
+function cateringBlock() {
+  const catering = content.catering;
+  return '<section class="catering" aria-labelledby="catering-title"><h2 id="catering-title">' + esc(catering.title) + '</h2>' +
+    (catering.text ? '<p>' + esc(catering.text) + '</p>' : '') +
+    '<ol class="catering-steps"><li>Call or email us with the date and how many guests.</li>' +
+    '<li>We confirm the quantities and send you a private order page.</li><li>Open that page any time to see where your order is.</li></ol>' +
+    '<div class="catering-actions"><a class="button" href="tel:' + esc(shop.tel) + '">Call ' + esc(shop.phone) + '</a>' +
+    (shop.email ? '<a class="catering-mail" href="mailto:' + esc(shop.email) + '?subject=Catering">Email us ' + arrow + '</a>' : '') + '</div>' +
+    codeForm('Already ordered? Check your order', 'catering') + '</section>';
+}
+
+function codeForm(label, name, value = '') {
+  return '<form class="code-form" action="' + url('/order-status') + '" method="get" data-code-form><label for="code-' + name + '">' + label + '</label>' +
+    '<div class="code-row"><input id="code-' + name + '" name="code" value="' + esc(value) + '" placeholder="Order code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" required>' +
+    '<button class="button" type="submit">Check order</button></div></form>';
+}
+
+function hookCodeForms() {
+  main.querySelectorAll('[data-code-form]').forEach((form) => form.addEventListener('submit', (event) => {
+    const code = cleanCode(form.elements.code.value);
+    event.preventDefault();
+    if (!code) return form.elements.code.focus();
+    const address = new URL(url('/order-status', 'code=' + code), location.href);
+    if (!navigateTo) { location.href = address; return; }
+    if (!navigateTo(address)) { orderLookup.code = ''; drawPage(); }
+  }));
+}
+
+const statusSteps = (fulfilment) => [['received', 'Order received'], ['confirmed', 'Confirmed'], ['baking', 'Baking'],
+  ['ready', fulfilment === 'delivery' ? 'Out for delivery' : 'Ready for pickup'], ['done', fulfilment === 'delivery' ? 'Delivered' : 'Picked up']];
+let orderLookup = { code: '', state: 'idle', order: null, seq: 0 };
+
+function statusPage() {
+  const code = cleanCode(params.get('code'));
+  if (previewing && code) {
+    const found = (content.orders || []).find((entry) => entry.code === code) || null;
+    orderLookup = { ...orderLookup, code, state: found ? 'found' : 'missing', order: found };
+  } else if (orderLookup.code !== code) orderLookup = { ...orderLookup, code, state: code ? 'loading' : 'idle', order: null };
+  const { state, order } = orderLookup;
+  const wrap = (inner) => '<div class="page-width subpage status-page">' + inner + '</div>';
+  if (state === 'idle') return wrap('<header class="page-heading"><h1>Check your order</h1><p>Enter the code from your catering order link to see your quantities and where your order is.</p></header>' +
+    codeForm('Order code', 'status'));
+  if (state === 'loading') return wrap('<p class="status-loading" role="status">Looking up order ' + esc(showCode(code)) + '…</p>');
+  if (state !== 'found') return wrap('<header class="page-heading"><h1>' + (state === 'error' ? 'Your order didn’t load.' : 'We couldn’t find that order.') + '</h1><p>' +
+    (state === 'error' ? 'Please try again in a moment' : 'Check the code against your link') + ', or call us at ' + phone + '.</p></header>' + codeForm('Order code', 'status', showCode(code)));
+  const steps = statusSteps(order.fulfilment);
+  const at = steps.findIndex(([id]) => id === order.status);
+  const total = order.items.reduce((sum, item) => sum + item.qty, 0);
+  const where = order.fulfilment === 'delivery' ? 'Delivery' + (order.place ? ' to ' + esc(order.place) : '') : 'Pickup at the bakery, ' + esc(shop.street.split(',')[0]);
+  const updated = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' })
+    .format(new Date(order.updated)).replace(' AM', ' am').replace(' PM', ' pm');
+  return wrap('<header class="status-head"><p class="status-for">Catering order ' + esc(showCode(order.code)) + (order.client ? ' for ' + esc(order.client) : '') + '</p>' +
+    '<h1>' + esc(order.event) + '</h1><p class="status-when"><strong>' + inUtc(order.date, { weekday: 'long', month: 'long', day: 'numeric' }) +
+    (order.time ? ', ' + timeLabel(order.time) : '') + '</strong>' + where + '</p></header>' +
+    '<ol class="status-track" aria-label="Order progress">' + steps.map(([id, label], index) => '<li class="' + (index < at ? 'is-done' : index === at ? 'is-now' : 'is-next') + '"' +
+      (index === at ? ' aria-current="step"' : '') + '><span class="status-dot" aria-hidden="true"></span><span class="status-label">' + label + '</span></li>').join('') + '</ol>' +
+    '<div class="status-body"><section class="status-note"><h2>From the bakery</h2>' + (order.note ? storyText(order.note) : '<p>We’ll post updates here as your order moves along.</p>') +
+    '<p class="status-updated">Updated ' + esc(updated) + '</p></section>' +
+    '<section class="status-items"><h2>Your order</h2>' + (order.items.length ? '<ul>' + order.items.map((item) =>
+      '<li><span class="status-qty">' + item.qty + '</span><span>' + esc(item.name) + '</span></li>').join('') + '</ul>' +
+      '<p class="status-total"><span>Total</span><strong>' + total + ' item' + (total === 1 ? '' : 's') + '</strong></p>' : '<p>We’re still putting the list together.</p>') + '</section></div>' +
+    '<p class="status-help">Questions or changes? Call ' + phone + (shop.email ? ' or email ' + emailLink() : '') + ', and mention order ' + esc(showCode(order.code)) + '.</p>');
+}
+
+// Looks up the order in the URL. In the demo, orders published from the editor live in this browser.
+async function loadOrder() {
+  if (page !== 'order-status' || previewing) return;
+  const code = cleanCode(params.get('code'));
+  const seq = ++orderLookup.seq;
+  if (!code) return;
+  const local = (content.orders || []).find((entry) => entry.code === code) || null;
+  let found = null;
+  let state = 'missing';
+  try {
+    found = editorMode === 'browser' ? local : (await request('order-status?code=' + code)).order;
+  } catch (error) {
+    if (error.status === 404) found = local; else state = 'error';
+  }
+  if (seq !== orderLookup.seq || page !== 'order-status' || cleanCode(params.get('code')) !== code) return;
+  const next = { code, state: found ? 'found' : state, order: found, seq };
+  if (stable({ ...next, seq: 0 }) === stable({ ...orderLookup, seq: 0 })) return;
+  orderLookup = next;
+  main.innerHTML = statusPage();
+  hookCodeForms();
 }
 
 // Hovering a counter card flips through what is in that group.
@@ -455,7 +571,7 @@ function visit() {
   return '<div class="page-width subpage visit-page"><header class="page-heading"><h1>' + esc(content.visitTitle) + '</h1>' +
     (content.visitIntro ? '<p>' + esc(content.visitIntro) + '</p>' : '') + '</header>' +
     '<div class="visit-grid"><div class="visit-details">' +
-    '<div class="visit-block"><h2>Find us</h2><p>' + address + '</p><p>' + phone + '<br><a href="' + esc(shop.instagram) + '">Instagram ' + arrow + '</a></p>' +
+    '<div class="visit-block"><h2>Find us</h2><p>' + address + '</p><p>' + phone + (shop.email ? '<br>' + emailLink() : '') + '<br><a href="' + esc(shop.instagram) + '">Instagram ' + arrow + '</a></p>' +
     '<a class="button" href="' + esc(shop.maps) + '">Get directions ' + arrow + '</a></div>' +
     '<div class="visit-block"><h2>Hours</h2>' + schedule(weekdays.map((index) => [dayNames[index], content.hours[index]])) + '</div>' +
     (special.length ? '<div class="visit-block"><h2>Special hours</h2>' +
@@ -616,7 +732,7 @@ function ownerLanding() {
     '<div class="owner-login"><p>Sign in to edit the site or review orders.</p></div></div>';
 }
 
-const render = { home, menu, order, visit, story: storyPage, owner: ownerLanding, '404': () =>
+const render = { home, menu, order, visit, story: storyPage, events: eventsPage, 'order-status': statusPage, owner: ownerLanding, '404': () =>
   '<section class="page-width subpage error-page"><h1>This page is off the menu.</h1><p>Find the bakery, browse the menu, or start a pickup order.</p>' +
   '<a class="button" href="' + url('/') + '">Back to B’anne ' + arrow + '</a></section>' };
 
@@ -629,6 +745,8 @@ function connectPage() {
   if (page === 'home') { hookHero(); hookReels(); }
   if (page === 'order') hookCheckout();
   if (page === 'menu') hookMenu();
+  if (page === 'events' || page === 'order-status') hookCodeForms();
+  if (page === 'order-status' && contentReady) loadOrder();
 }
 
 function drawPage() {
@@ -646,7 +764,7 @@ function routeFor(address) {
   if (portable && address.pathname !== location.pathname) return null;
   const path = address.pathname.replace(/\/$/, '') || '/';
   const destination = portable ? address.searchParams.get('page') || 'home' : publicPaths.get(path);
-  return destination && ['home', 'menu', 'order', 'visit', 'story'].includes(destination) &&
+  return destination && ['home', 'menu', 'order', 'visit', 'story', 'events', 'order-status'].includes(destination) &&
     (address.searchParams.get('draft') === '1') === draft ? destination : null;
 }
 
@@ -671,7 +789,7 @@ function wireNavigation() {
     const swap = () => {
       drawPage();
       if (previewing) window.parent.postMessage({ type: 'banne-preview-page', page }, location.origin);
-      if (!restore) main.focus({ preventScroll: true });
+      if (!restore && !previewing) main.focus({ preventScroll: true }); // the preview never takes focus from the editor
       window.scrollTo(0, position);
     };
     // A soft crossfade between pages where the browser supports it.
@@ -756,6 +874,7 @@ async function refreshContent() {
     result = { mode: 'offline', content };
   }
   mode = result.mode;
+  editorMode = result.editor || '';
   let incoming = result.content;
   // Demo mode: changes published from the editor live in this browser and show here.
   if (result.editor === 'browser') {
@@ -765,15 +884,17 @@ async function refreshContent() {
   const changed = stable(content) !== stable({ ...seed, ...incoming });
   content = { ...seed, ...incoming };
   applyBusiness();
+  contentReady = true;
   if (page === 'order') reconcileCheckout(changed);
   else if (changed) {
     activePhoto = wantedPhoto = 0;
     drawPage();
   }
+  if (page === 'order-status') loadOrder();
 }
 
 function start() {
-  if (portable || draft || cart.size || page === 'order') drawPage();
+  if (portable || draft || cart.size || page === 'order' || page === 'order-status') drawPage();
   else connectPage();
   if (page === 'owner') {
     mountOwner(main, { request, url, esc, asset, portable });
@@ -861,6 +982,16 @@ function previewTarget(path, tab) {
   if (head === 'visitIntro') return ['visit', one('.page-heading')];
   if (head === 'visitPhoto' || head === 'visitCaption') return ['visit', one('.visit-photo')];
   if (head === 'business') return ['visit', nth('.visit-details > .visit-block', 0)];
+  if (head === 'eventsTitle' || head === 'eventsIntro') return ['events', one('.events-page .page-heading')];
+  if (head === 'events') return ['events', first === undefined ? one('.events-list') : () => main.querySelector('[data-event="' + Number(first) + '"]') || main.querySelector('.events-list')];
+  if (head === 'catering') return ['events', first === 'photo' ? one('.events-photo') : one('.catering')];
+  if (head === 'orders') {
+    const entry = content.orders?.[Number(first)];
+    if (!entry) return ['events', one('.catering')];
+    const part = second === 'status' ? one('.status-track') : second === 'note' ? one('.status-note') :
+      second === 'items' ? (third !== undefined ? nth('.status-items li', third) : one('.status-items')) : one('.status-head');
+    return ['order-status', part, null, '/order-status?code=' + entry.code];
+  }
   return null;
 }
 
@@ -870,7 +1001,8 @@ function focusPreview(path, tab) {
   if (!path) return markFocus(false);
   const target = previewTarget(path, tab);
   if (!target) return markFocus(false);
-  if (target[0] !== page && navigateTo) navigateTo(new URL(publicPath(target[0]), location.origin));
+  const wanted = target[3] || publicPath(target[0]);
+  if ((target[0] !== page || (target[3] && location.pathname + location.search !== target[3])) && navigateTo) navigateTo(new URL(wanted, location.origin));
   target[2]?.();
   markFocus(true);
 }

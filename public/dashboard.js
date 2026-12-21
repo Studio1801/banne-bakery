@@ -2,9 +2,9 @@ import { readPublished, writePublished, storeMedia, shownUrl, resolveMedia } fro
 
 // B’anne website editor. Loads the site content, edits it in place, and saves it back in one go.
 const app = document.querySelector('#app');
-const tabs = [['home', 'Home page'], ['videos', 'Videos'], ['menu', 'Menu'], ['story', 'Our story'], ['visit', 'Visit & hours'], ['business', 'Business info']];
+const tabs = [['home', 'Home page'], ['videos', 'Videos'], ['menu', 'Menu'], ['story', 'Our story'], ['events', 'Events'], ['orders', 'Catering orders'], ['visit', 'Visit & hours'], ['business', 'Business info']];
 const editable = ['title', 'intro', 'photos', 'visitTitle', 'visitIntro', 'visitPhoto', 'visitCaption', 'hours', 'exceptions',
-  'business', 'reelsTitle', 'reels', 'split', 'menu', 'menuNote', 'story'];
+  'business', 'reelsTitle', 'reels', 'split', 'menu', 'menuNote', 'story', 'eventsTitle', 'eventsIntro', 'events', 'catering', 'orders'];
 const dayOrder = [1, 2, 3, 4, 5, 6, 0];
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -127,8 +127,8 @@ function clearDraft() { try { localStorage.removeItem(draftKey); } catch { /* ig
 
 // ---------- Preview: the real website, showing unpublished changes ----------
 
-const previewPages = [['home', 'Home', '/'], ['menu', 'Menu', '/menu'], ['story', 'Our story', '/story'], ['visit', 'Visit', '/visit']];
-const pageForTab = { home: 'home', videos: 'home', menu: 'menu', story: 'story', visit: 'visit', business: 'visit' };
+const previewPages = [['home', 'Home', '/'], ['menu', 'Menu', '/menu'], ['story', 'Our story', '/story'], ['events', 'Events', '/events'], ['visit', 'Visit', '/visit']];
+const pageForTab = { home: 'home', videos: 'home', menu: 'menu', story: 'story', events: 'events', orders: 'events', visit: 'visit', business: 'visit' };
 const preview = { panel: null, frame: null, ready: false, page: 'home', device: 'desktop', open: false, timer: null, sent: '' };
 const wide = () => matchMedia('(min-width: 1180px)').matches;
 
@@ -246,6 +246,8 @@ function pathOf(element) {
   if (element.dataset.special !== undefined || element.dataset.specialTime !== undefined || element.dataset.date !== undefined || element.dataset.act === 'special-add') return 'exceptions';
   if (element.dataset.act === 'add-item') return 'menu.' + element.dataset.index;
   if (element.dataset.act === 'add-story') return 'story.sections';
+  if (element.dataset.act === 'add-order-item') return 'orders.' + element.dataset.index + '.items';
+  if (element.dataset.act === 'add-event') return 'events';
   return null;
 }
 function focusInPreview(path) {
@@ -422,7 +424,8 @@ const views = {
   business() {
     return '<p class="intro">Contact details used across the whole site.</p><section class="panel">' +
       '<div class="row">' + textField('business.street', 'Street address', { max: 120 }) + textField('business.city', 'City, state and ZIP', { max: 120 }) + '</div>' +
-      textField('business.phone', 'Phone number', { type: 'tel', max: 30 }) +
+      '<div class="row">' + textField('business.phone', 'Phone number', { type: 'tel', max: 30 }) +
+      textField('business.email', 'Email address', { type: 'email', max: 120, hint: 'Shown in the footer, on the Visit page and for catering. Leave empty to hide it.' }) + '</div>' +
       textField('business.orderUrl', 'Online ordering link', { type: 'url', max: 500, hint: 'Every Order button on the site opens this link.' }) +
       textField('business.instagram', 'Instagram link', { type: 'url', max: 500 }) +
       textField('business.maps', 'Google Maps link', { type: 'url', max: 500, hint: 'Used by the Get directions button.' }) + '</section>';
@@ -430,6 +433,88 @@ const views = {
 };
 
 const openSections = new Set();
+const openOrders = new Set();
+
+// ---------- Events and catering orders ----------
+
+Object.assign(views, {
+  events() {
+    const events = state.events;
+    return '<p class="intro">The Events & catering page. Events drop off the site on their own once the date has passed.</p>' +
+      '<section class="panel"><h2>Top of the page</h2>' + textField('eventsTitle', 'Page title', { max: 80 }) +
+      textField('eventsIntro', 'Intro', { area: true, rows: 2, max: 300 }) + photoField('catering.photo', 'Wide photo under the intro') + '</section>' +
+      '<section class="panel"><h2>Upcoming events</h2><p class="help">Pop-ups, tastings, holiday pre-orders. Each one shows with its date.</p>' +
+      (events.length ? '' : '<p class="hint">No events yet. The page says so and points people to Instagram until you add one.</p>') +
+      events.map((event, index) => {
+        const base = 'events.' + index;
+        return '<div class="item"><div class="item-head"><h3>' + esc(event.name || 'New event') + '</h3>' + listTools('events', index, events.length, 'event') + '</div>' +
+          '<div class="row">' + textField(base + '.name', 'Name', { max: 100 }) + textField(base + '.date', 'Date', { type: 'date' }) + '</div>' +
+          '<div class="row">' + textField(base + '.time', 'Time', { max: 60, placeholder: 'For example 10 am to 2 pm' }) +
+          textField(base + '.place', 'Place', { max: 120, placeholder: 'Optional' }) + '</div>' +
+          textField(base + '.text', 'Description', { area: true, rows: 2, max: 600 }) +
+          textField(base + '.link', 'Link for details or tickets', { type: 'url', max: 500, placeholder: 'Optional, starts with https://' }) + '</div>';
+      }).join('') +
+      (events.length < 30 ? '<button type="button" class="secondary add" data-act="add-event">+ Add an event</button>' : '') + '</section>' +
+      '<section class="panel"><h2>Catering</h2><p class="help">The blue block beside the events. The steps, the call and email buttons and the order check are added for you.</p>' +
+      textField('catering.title', 'Heading', { max: 80 }) + textField('catering.text', 'Text', { area: true, rows: 3, max: 600 }) + '</section>';
+  },
+
+  orders() {
+    const orders = state.orders;
+    return '<p class="intro">Each catering order gets its own private page. Send your client the link and they can check quantities and progress any time. ' +
+      'When you change an order and publish, their page updates.</p>' +
+      (orders.length ? '' : '<p class="hint">No orders yet.</p>') + orders.map(orderCard).join('') +
+      (orders.length < 200 ? '<button type="button" class="secondary add" data-act="add-order">+ New order</button>' : '');
+  }
+});
+
+const orderSteps = (fulfilment) => [['received', 'Received'], ['confirmed', 'Confirmed'], ['baking', 'Baking'],
+  ['ready', fulfilment === 'delivery' ? 'Out for delivery' : 'Ready for pickup'], ['done', fulfilment === 'delivery' ? 'Delivered' : 'Picked up']];
+const orderLink = (code) => location.origin + '/order-status?code=' + code;
+const shortDate = (date) => date ? new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'No date';
+
+function orderCard(order, index) {
+  const base = 'orders.' + index;
+  const steps = orderSteps(order.fulfilment);
+  const total = order.items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+  const published = (saved.orders || []).some((entry) => entry.code === order.code);
+  const id = 'f-' + base.replace('.', '-');
+  return '<details class="section-card order-card"' + (openOrders.has(index) ? ' open' : '') + ' data-order="' + index + '"><summary><strong>' + esc(order.event || 'New order') + '</strong>' +
+    '<span>' + shortDate(order.date) + ', ' + total + ' item' + (total === 1 ? '' : 's') + '</span><span class="pill is-' + order.status + '">' + steps.find(([key]) => key === order.status)[1] + '</span></summary>' +
+    '<div class="section-body">' +
+    '<div class="field"><span class="label" id="' + id + '-status">Where the order is</span><div class="steps" role="group" aria-labelledby="' + id + '-status">' +
+    steps.map(([key, label]) => '<button type="button" data-act="order-status" data-path="' + base + '.status" data-value="' + key + '" aria-pressed="' + (order.status === key) + '">' + label + '</button>').join('') + '</div></div>' +
+    textField(base + '.note', 'Message to your client', { area: true, rows: 3, max: 800, hint: 'Shown on their order page with the time you last changed the order.' }) +
+    '<div class="row">' + textField(base + '.event', 'Order name', { max: 100, hint: 'The title of their page, like “Tanaka wedding”.' }) + textField(base + '.client', 'Client name', { max: 100 }) + '</div>' +
+    '<div class="row">' + textField(base + '.date', 'Date', { type: 'date' }) + textField(base + '.time', 'Time', { type: 'time' }) + '</div>' +
+    '<div class="row"><div class="field"><label for="' + id + '-fulfilment"><span>Pickup or delivery</span></label><select id="' + id + '-fulfilment" data-path="' + base + '.fulfilment">' +
+    '<option value="pickup"' + (order.fulfilment === 'pickup' ? ' selected' : '') + '>Pickup at the bakery</option><option value="delivery"' + (order.fulfilment === 'delivery' ? ' selected' : '') + '>Delivery</option></select></div>' +
+    (order.fulfilment === 'delivery' ? textField(base + '.place', 'Delivery address', { max: 200 }) : '') + '</div>' +
+    '<div class="field"><span class="label">Items</span><div class="order-items">' + order.items.map((item, row) =>
+      '<div class="order-item"><input type="number" min="1" max="10000" inputmode="numeric" aria-label="How many" data-number data-path="' + base + '.items.' + row + '.qty" value="' + esc(item.qty) + '">' +
+      '<input type="text" aria-label="Item" placeholder="Item name" maxlength="100" data-path="' + base + '.items.' + row + '.name" value="' + esc(item.name) + '">' +
+      '<button type="button" class="quiet danger" data-act="remove" data-path="' + base + '.items" data-index="' + row + '">Remove</button></div>').join('') +
+    '</div><div class="media-actions"><button type="button" class="secondary" data-act="add-order-item" data-index="' + index + '">+ Add an item</button>' +
+    '<span class="order-total">' + total + ' item' + (total === 1 ? '' : 's') + ' in total</span></div></div>' +
+    '<div class="field order-link"><label for="' + id + '-link"><span>Private link for your client</span></label><div class="link-row">' +
+    '<input type="text" id="' + id + '-link" readonly value="' + esc(orderLink(order.code)) + '">' +
+    '<button type="button" class="secondary" data-act="copy-link" data-code="' + esc(order.code) + '">Copy link</button>' +
+    '<a class="quiet" href="' + esc(orderLink(order.code)) + '" target="_blank" rel="noopener">Open ↗</a></div>' +
+    '<small>' + (published ? 'Anyone with this link can see this order, so share it only with your client.' : 'The link starts working once you publish.') +
+    (demo && order.code !== 'EXAMPLE' ? ' In demo mode it opens in this browser only.' : '') + '</small></div>' +
+    '<div class="media-actions"><span class="spacer"></span><button type="button" class="quiet danger" data-act="remove" data-path="orders" data-index="' + index + '">Delete order</button></div>' +
+    '</div></details>';
+}
+
+function newCode() {
+  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let code;
+  do code = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => letters[byte % letters.length]).join('');
+  while (state.orders.some((entry) => entry.code === code));
+  return code;
+}
+
+const isoDay = (offset) => { const day = new Date(Date.now() + offset * 86400000); return new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 function menuRow(section, row, count) {
   const item = state.menu[section].items[row];
@@ -523,7 +608,8 @@ function say(kind, text) { status = { kind, text }; updateBar(); }
 app.addEventListener('input', (event) => {
   const target = event.target;
   if (!state) return;
-  if (target.dataset.path && target.type !== 'checkbox') setAt(target.dataset.path, target.value);
+  if (target.dataset.path && target.dataset.number !== undefined) setAt(target.dataset.path, target.value === '' ? 0 : Math.max(0, Math.round(Number(target.value)) || 0));
+  else if (target.dataset.path && target.type !== 'checkbox') setAt(target.dataset.path, target.value);
   else if (target.dataset.price !== undefined) {
     const raw = target.value.trim().replace(/^\$/, '');
     const path = target.dataset.price;
@@ -535,8 +621,26 @@ app.addEventListener('input', (event) => {
   else if (target.dataset.specialTime !== undefined && target.value) state.exceptions[target.dataset.specialTime][target.dataset.which] = target.value;
   else return;
   status = { kind: '', text: '' };
+  stampOrder(target.dataset.path || '');
+  if (target.tagName === 'SELECT') { rerenderView(); return; }
+  if (target.dataset.number !== undefined) refreshOrderTotals(target.closest('[data-order]'));
   updateBar();
 });
+
+// Changing an order records when, so the client sees how fresh their page is.
+function stampOrder(path) {
+  const match = /^orders\.(\d+)\./.exec(path);
+  if (match && state.orders[match[1]]) state.orders[match[1]].updated = new Date().toISOString();
+}
+
+function refreshOrderTotals(card) {
+  if (!card) return;
+  const order = state.orders[card.dataset.order];
+  const total = order.items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+  const words = total + ' item' + (total === 1 ? '' : 's');
+  card.querySelector('.order-total').textContent = words + ' in total';
+  card.querySelector('summary > span').textContent = shortDate(order.date) + ', ' + words;
+}
 
 app.addEventListener('change', (event) => {
   const target = event.target;
@@ -556,6 +660,12 @@ app.addEventListener('toggle', (event) => {
   if (!card) return;
   const index = Number(card.dataset.section);
   if (card.open) { openSections.add(index); focusInPreview('menu.' + index); } else openSections.delete(index);
+}, true);
+app.addEventListener('toggle', (event) => {
+  const card = event.target.closest?.('[data-order]');
+  if (!card) return;
+  const index = Number(card.dataset.order);
+  if (card.open) { openOrders.add(index); focusInPreview('orders.' + index); } else openOrders.delete(index);
 }, true);
 
 app.addEventListener('click', async (event) => {
@@ -601,11 +711,14 @@ app.addEventListener('click', async (event) => {
   }
   if (act === 'remove') {
     const list = getAt(path);
+    if (path === 'orders' && !confirm('Delete the order “' + (list[index].event || 'untitled') + '”? Its private page stops working once you publish.')) return;
     if (path === 'menu' && !confirm('Remove the whole “' + (list[index].title || 'untitled') + '” section and its ' + list[index].items.length + ' items?')) return;
     if (path === 'photos' && list.length === 1) return say('is-error', 'Keep at least one slideshow photo.');
-    await leave(control.closest('.menu-row, .section-card, .item'));
+    await leave(control.closest('.order-item, .menu-row, .section-card, .item'));
     list.splice(index, 1);
+    stampOrder(path + '.');
     if (path === 'menu') openSections.clear();
+    if (path === 'orders') openOrders.clear();
   }
   if (act === 'clear') setAt(path, null);
   if (act === 'sold') setAt(path, control.checked);
@@ -621,6 +734,44 @@ app.addEventListener('click', async (event) => {
   if (act === 'add-section') {
     state.menu.push({ jump: '', title: 'New section', note: '', items: [] });
     openSections.add(state.menu.length - 1);
+  }
+  if (act === 'order-status') { setAt(path, control.dataset.value); stampOrder(path); }
+  if (act === 'add-order-item') {
+    state.orders[index].items.push({ qty: 1, name: '' });
+    stampOrder('orders.' + index + '.');
+    openOrders.add(index);
+    rerenderView();
+    const rows = app.querySelectorAll('[data-order="' + index + '"] .order-item');
+    enter(rows[rows.length - 1]);
+    rows[rows.length - 1]?.querySelector('input[type=text]')?.focus();
+    return;
+  }
+  if (act === 'add-order') {
+    state.orders.push({ code: newCode(), event: '', client: '', date: isoDay(14), time: '', fulfilment: 'pickup', place: '', status: 'received',
+      note: '', updated: new Date().toISOString(), items: [{ qty: 1, name: '' }] });
+    const index = state.orders.length - 1;
+    openOrders.add(index);
+    rerenderView();
+    const card = app.querySelector('[data-order="' + index + '"]');
+    enter(card);
+    card?.querySelector('[data-path$=".event"]')?.focus();
+    return;
+  }
+  if (act === 'add-event') {
+    state.events.push({ name: '', date: isoDay(7), time: '', place: '', text: '', link: '' });
+    rerenderView();
+    const items = app.querySelectorAll('#view .panel:nth-of-type(2) .item');
+    enter(items[items.length - 1]);
+    items[items.length - 1]?.querySelector('input')?.focus();
+    return;
+  }
+  if (act === 'copy-link') {
+    const link = orderLink(control.dataset.code);
+    try { await navigator.clipboard.writeText(link); }
+    catch { const input = control.parentElement.querySelector('input'); input.focus(); input.select(); return say('', 'Press Ctrl+C or Cmd+C to copy the selected link.'); }
+    control.textContent = 'Copied';
+    setTimeout(() => { if (control.isConnected) control.textContent = 'Copy link'; }, 1600);
+    return;
   }
   if (act === 'add-story') state.story.sections.push({ heading: '', text: '', photo: null, caption: '' });
   if (act === 'day-open') state.hours[control.dataset.day] = control.checked ? ['08:00', '14:00'] : null;
@@ -786,6 +937,12 @@ async function save() {
   if (invalid.size) return say('is-error', 'One of the prices isn’t a number. Use something like 4.50, or leave it empty.');
   const missing = state.menu.flatMap((section) => section.items).some((item) => !item.name.trim());
   if (missing) return say('is-error', 'A menu item has no name. Add one or remove the item.');
+  if (state.events.some((event) => !event.name.trim() || !event.date)) return say('is-error', 'An event needs a name and a date. Add them or remove the event.');
+  if (state.events.some((event) => event.link.trim() && !/^https:\/\//.test(event.link.trim()))) return say('is-error', 'Event links need to start with https://');
+  const order = state.orders.find((entry) => !entry.event.trim() || !entry.date);
+  if (order) return say('is-error', 'Every catering order needs a name and a date. Check “' + esc(order.event || 'New order') + '”.');
+  const items = state.orders.find((entry) => entry.items.some((item) => !item.name.trim() || !(item.qty >= 1)));
+  if (items) return say('is-error', 'An item in “' + esc(items.event) + '” is missing its name or how many. Fill it in or remove it.');
   busy = true;
   app.querySelector('[data-act="save"]').classList.add('is-busy');
   say('', 'Publishing…');

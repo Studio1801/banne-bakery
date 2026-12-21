@@ -242,3 +242,33 @@ body.preview-full { overflow: hidden; }
 .notice { max-width: 960px; margin: 1rem auto 0; padding: .8rem 1rem; background: #fbf1df; border: 1px solid #e8cf9f; border-radius: 8px; font-size: .92rem; line-height: 1.5; }
 body.preview-docked .notice { margin-inline: 1.25rem; }
 .notice.is-demo { background: var(--blue-soft); border-color: #c9d9e5; }
+
+/* Catering orders */
+input[type="email"], input[type="number"], select { width: 100%; min-height: 44px; padding: .55rem .75rem; background: #fff; border: 1px solid var(--field); border-radius: 6px; font: inherit; color: inherit; }
+input[type="email"]:focus, input[type="number"]:focus, select:focus { border-color: var(--blue); outline: 2px solid var(--blue-soft); outline-offset: 0; }
+.field > .label { font-weight: 500; font-size: .95rem; }
+.order-card > summary { flex-wrap: wrap; }
+.order-card > summary .pill { margin-left: auto; }
+.pill { padding: .2rem .65rem; border-radius: 999px; background: var(--blue-soft); color: var(--blue) !important; font-size: .82rem !important; font-weight: 500; white-space: nowrap; }
+.pill.is-received { background: #f1efe8; color: var(--muted) !important; }
+.pill.is-done { background: #e7f0e9; color: var(--ok) !important; }
+.steps { display: flex; flex-wrap: wrap; gap: .4rem; }
+.steps button { min-height: 40px; padding: .4rem .85rem; border: 1px solid var(--field); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: .92rem; cursor: pointer;
+  transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), color .2s var(--ease-out), transform .12s var(--ease-out); }
+.steps button:hover { border-color: var(--ink); }
+.steps button:active { transform: scale(.96); }
+.steps button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.order-items { display: grid; gap: .45rem; }
+.order-item { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: .5rem; align-items: center; }
+.order-total { margin-left: auto; color: var(--muted); font-size: .9rem; }
+.link-row { display: flex; gap: .5rem; align-items: center; }
+.link-row input { flex: 1; min-width: 0; color: var(--muted); background: #faf9f6; }
+.link-row .quiet { white-space: nowrap; }
+@media (max-width: 640px) {
+  .order-item { grid-template-columns: 4.2rem minmax(0, 1fr) auto; gap: .4rem; }
+  .order-item .quiet { padding-inline: .4rem; }
+  .link-row { flex-wrap: wrap; }
+  .link-row input { flex-basis: 100%; }
+}
+#view .notice { margin: 0 0 1rem; }
+.row > .field { align-content: start; margin-bottom: 1rem; }

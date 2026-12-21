@@ -204,7 +204,7 @@ const actions = {
   content: 'GET', editor: 'GET', orders: 'GET', photo: 'GET',
   order: 'POST', login: 'POST', logout: 'POST', draft: 'POST', publish: 'POST',
   discard: 'POST', upload: 'POST', retry: 'POST',
-  session: 'GET', site: 'GET', media: 'GET', save: 'POST', 'blob-upload': 'POST', 'media-upload': 'POST'
+  session: 'GET', 'order-status': 'GET', site: 'GET', media: 'GET', save: 'POST', 'blob-upload': 'POST', 'media-upload': 'POST'
 };
 
 export default {
@@ -219,16 +219,21 @@ export default {
     try {
       if (action === 'content') {
         if (site.backend) {
-          const content = await site.loadSite();
+          const content = site.publicContent(await site.loadSite());
           // Shared caches keep this for a minute, so storage is read rarely however busy the site gets.
           return json({ content, mode, draft: false }, 200, site.storageProblem ? {} : { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=600' });
         }
         // No server storage: the editor publishes in the browser, so pages add the browser's copy on top of these defaults.
-        if (cloud || process.env.SITE_STORAGE === 'browser') return json({ content: await site.loadSite(), mode, draft: false, editor: 'browser' });
+        if (cloud || process.env.SITE_STORAGE === 'browser') return json({ content: site.publicContent(await site.loadSite()), mode, draft: false, editor: 'browser' });
         const { value } = await siteState();
         const draft = url.searchParams.get('draft') === '1';
         if (draft && !signedIn(request)) return fault('Sign in to preview this draft.', 401);
         return json({ content: draft && value.draft ? value.draft : value.published, mode, draft });
+      }
+      if (action === 'order-status') {
+        const found = await site.findOrder((url.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+        if (!found) return fault('We couldn’t find an order with that code.', 404);
+        return json({ order: found }, 200, { 'Cache-Control': 'no-store' });
       }
       if (action === 'session') return json({ enabled: ownerEnabled || openEditor, open: openEditor, signedIn: openEditor || signedIn(request), backend: site.backend, needsPassword: !password });
       if (action === 'media') {

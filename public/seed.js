@@ -111,7 +111,8 @@ Object.assign(seed, {
     street: '224 Jackson Street, Suite 100', city: 'San Jose, CA 95112', phone: '(408) 709-7978',
     instagram: 'https://www.instagram.com/banne.sj/',
     orderUrl: 'https://order.spoton.com/so-banne-bakery-24688/san-jose-ca/BL-8969-7892-685F',
-    maps: 'https://www.google.com/maps/search/?api=1&query=B%27anne+Bakery+224+Jackson+Street+San+Jose+CA'
+    maps: 'https://www.google.com/maps/search/?api=1&query=B%27anne+Bakery+224+Jackson+Street+San+Jose+CA',
+    email: 'info@japantownbaking.com'
   },
   reelsTitle: 'From the kitchen',
   reels: [
@@ -163,3 +164,24 @@ export const shop = {
   terms: 'https://www.bannebakery.com/terms-of-use/',
   currentOrder: 'https://order.spoton.com/so-banne-bakery-24688/san-jose-ca/BL-8969-7892-685F'
 };
+
+// Events and catering. Orders are private: each one has its own page at /order-status?code=…
+Object.assign(seed, {
+  eventsTitle: 'Events & catering',
+  eventsIntro: 'Pastry tables for weddings, bread for a long dinner, and what’s coming up at the bakery.',
+  events: [],
+  catering: {
+    title: 'Catering and large orders',
+    text: 'Tell us the date, how many guests and what you have in mind. We bake it all here on Jackson Street and plan the quantities with you.',
+    photo: { src: '/assets/bread-table.webp', alt: 'Breads and pastries from B’anne laid out on a table' }
+  },
+  orders: [{
+    code: 'EXAMPLE', event: 'Example wedding pastry table', client: 'Example client', date: '2027-02-13', time: '09:00',
+    fulfilment: 'pickup', place: '', status: 'confirmed', updated: '2026-12-18T22:15:00.000Z',
+    note: 'This is an example order to show how the page works. Your quantities are confirmed and baking starts the day before.',
+    items: [
+      { qty: 80, name: 'Croissant' }, { qty: 60, name: 'Chocolate Croissant' },
+      { qty: 40, name: 'Vanilla Cream Tart with Mixed Fruit' }, { qty: 20, name: 'Ham & Cheese Croissant' }
+    ]
+  }]
+});

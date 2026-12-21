@@ -10,6 +10,13 @@ Open the separate `banne-bakery-preview.html` file in a browser. It runs without
 
 For the full app, open a terminal in this folder and run `npm run dev` with Node 22 or later, then visit `http://localhost:4173`. Local development uses files under `.banne-data/` and offers the same demo password unless you set `OWNER_PASSWORD`. This version exercises the server, password session, photo uploads, and order handling. Demo emails are visible under Owner → Incoming orders.
 
+## Events and catering orders
+
+`/events` lists upcoming events (past dates hide themselves) and explains catering. Each catering order made in the editor's
+Catering orders tab gets a private page at `/order-status?code=XXXXXXXX` showing the client their items, quantities, status and
+a message from the bakery. The order list is never sent with the public site content: `/api/order-status` returns one order
+for one code. In demo mode, orders live in the publishing browser, apart from the built-in example (`?code=EXAMPLE`).
+
 ## Website editor (/dashboard)
 
 Open `/dashboard` (also linked as **Owner** in the footer) to change the site without code: home page text and slideshow, videos, the full menu (names, prices, descriptions, sold out), the Our story page, opening and special hours, the Visit page, and business details such as phone and the online ordering link. Press **Save changes** and the site updates straight away.

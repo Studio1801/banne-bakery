@@ -3,7 +3,7 @@ import { renderStatic } from '../public/app.js';
 import { demoScript } from './demo-bundle.mjs';
 import { build } from 'esbuild';
 
-const pages = { index: 'home', menu: 'menu', order: 'order', visit: 'visit', story: 'story', owner: 'owner', '404': '404' };
+const pages = { index: 'home', menu: 'menu', order: 'order', visit: 'visit', story: 'story', events: 'events', 'order-status': 'order-status', owner: 'owner', '404': '404' };
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 const shell = await readFile('public/shell.html', 'utf8');

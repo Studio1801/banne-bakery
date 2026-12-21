@@ -54,6 +54,19 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/order-status",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
     }
   ],
   "redirects": [
