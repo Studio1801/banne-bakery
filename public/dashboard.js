@@ -555,7 +555,7 @@ app.addEventListener('toggle', (event) => {
   const card = event.target.closest?.('[data-section]');
   if (!card) return;
   const index = Number(card.dataset.section);
-  if (card.open) openSections.add(index); else openSections.delete(index);
+  if (card.open) { openSections.add(index); focusInPreview('menu.' + index); } else openSections.delete(index);
 }, true);
 
 app.addEventListener('click', async (event) => {
