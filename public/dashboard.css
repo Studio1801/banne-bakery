@@ -241,3 +241,4 @@ body.preview-full { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .preview.is-opening { animation: none; } .preview-frame { transition: none; } }
 .notice { max-width: 960px; margin: 1rem auto 0; padding: .8rem 1rem; background: #fbf1df; border: 1px solid #e8cf9f; border-radius: 8px; font-size: .92rem; line-height: 1.5; }
 body.preview-docked .notice { margin-inline: 1.25rem; }
+.notice.is-demo { background: var(--blue-soft); border-color: #c9d9e5; }

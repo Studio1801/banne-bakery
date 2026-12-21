@@ -11,7 +11,7 @@ const sessionSecret = process.env.SESSION_SECRET || (process.env.BLOB_READ_WRITE
   createHash('sha256').update('banne-session:' + process.env.BLOB_READ_WRITE_TOKEN).digest('hex') : !cloud ? randomBytes(32).toString('hex') : '');
 const ownerEnabled = Boolean(password && sessionSecret && (storage.ready || site.backend));
 // No OWNER_PASSWORD set: the website editor is open without sign-in. Setting the password turns sign-in back on.
-const openEditor = !process.env.OWNER_PASSWORD && Boolean(site.backend);
+const openEditor = !process.env.OWNER_PASSWORD;
 const editorActions = ['site', 'save', 'blob-upload', 'media-upload'];
 const requestedLive = process.env.ORDER_MODE === 'live';
 const emailReady = ['RESEND_API_KEY', 'ORDER_FROM_EMAIL', 'STEVE_ORDER_EMAIL'].every((key) => process.env[key]);
@@ -223,6 +223,8 @@ export default {
           // Shared caches keep this for a minute, so storage is read rarely however busy the site gets.
           return json({ content, mode, draft: false }, 200, site.storageProblem ? {} : { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=600' });
         }
+        // No server storage: the editor publishes in the browser, so pages add the browser's copy on top of these defaults.
+        if (cloud || process.env.SITE_STORAGE === 'browser') return json({ content: await site.loadSite(), mode, draft: false, editor: 'browser' });
         const { value } = await siteState();
         const draft = url.searchParams.get('draft') === '1';
         if (draft && !signedIn(request)) return fault('Sign in to preview this draft.', 401);

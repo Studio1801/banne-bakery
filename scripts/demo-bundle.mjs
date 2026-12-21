@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 const modules = [
   'public/seed.js', 'public/rules.js', 'lib/content.js', 'scripts/demo-adapter.js',
-  'public/owner.js', 'public/app.js'
+  'public/owner.js', 'public/demo-store.js', 'public/app.js'
 ];
 
 export async function demoScript(assets = {}) {

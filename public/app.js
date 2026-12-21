@@ -1,6 +1,7 @@
 import { groups, seed, shop } from './seed.js';
 import { dateLabel, dayNames, localClock, money, pickupDates, slotsFor, timeLabel, weekdays } from './rules.js';
 import { mountOwner } from './owner.js';
+import { readPublished, resolveMedia } from './demo-store.js';
 
 const browser = typeof window !== 'undefined';
 const portable = browser && Boolean(window.banneDemoRequest);
@@ -755,8 +756,14 @@ async function refreshContent() {
     result = { mode: 'offline', content };
   }
   mode = result.mode;
-  const changed = stable(content) !== stable({ ...seed, ...result.content });
-  content = { ...seed, ...result.content };
+  let incoming = result.content;
+  // Demo mode: changes published from the editor live in this browser and show here.
+  if (result.editor === 'browser') {
+    const local = readPublished();
+    if (local) incoming = { ...incoming, ...(await resolveMedia(local)) };
+  }
+  const changed = stable(content) !== stable({ ...seed, ...incoming });
+  content = { ...seed, ...incoming };
   applyBusiness();
   if (page === 'order') reconcileCheckout(changed);
   else if (changed) {
@@ -805,10 +812,10 @@ function startPreview() {
     if (address.origin !== location.origin) link.target = '_blank';
     else if (!routeFor(address) && !address.hash) event.preventDefault();
   }, true);
-  window.addEventListener('message', (event) => {
+  window.addEventListener('message', async (event) => {
     if (event.origin !== location.origin || event.source !== window.parent || !event.data) return;
     if (event.data.type === 'banne-preview-content') {
-      const next = { ...seed, ...event.data.content };
+      const next = { ...seed, ...(await resolveMedia(event.data.content)) };
       if (stable(next) === stable(content)) return;
       content = next;
       applyBusiness();

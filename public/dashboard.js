@@ -1,3 +1,5 @@
+import { readPublished, writePublished, storeMedia, shownUrl, resolveMedia } from '/demo-store.js';
+
 // B’anne website editor. Loads the site content, edits it in place, and saves it back in one go.
 const app = document.querySelector('#app');
 const tabs = [['home', 'Home page'], ['videos', 'Videos'], ['menu', 'Menu'], ['story', 'Our story'], ['visit', 'Visit & hours'], ['business', 'Business info']];
@@ -9,6 +11,7 @@ const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 let backend = null;
 let open = false;
 let problem = '';
+let demo = false; // no server storage: publishing and uploads stay in this browser
 let saved = null;
 let state = null;
 let tab = new URLSearchParams(location.search).get('tab') || 'home';
@@ -79,10 +82,14 @@ function signinScreen(message = '') {
 async function load() {
   const result = await api('site');
   backend = result.backend;
-  problem = result.problem || '';
-  saved = Object.fromEntries(editable.map((key) => [key, clone(result.content[key])]));
+  demo = !backend;
+  problem = demo ? '' : result.problem || '';
+  const published = demo ? readPublished() : null;
+  saved = Object.fromEntries(editable.map((key) => [key, clone(published?.[key] ?? result.content[key])]));
+  if (demo) await resolveMedia(saved);
   state = clone(saved);
   restoreDraft();
+  if (demo) await resolveMedia(state);
   render();
   setupPreview();
 }
@@ -255,8 +262,10 @@ function textField(path, label, options = {}) {
     (options.hint ? '<small>' + esc(options.hint) + '</small>' : '') + '</div>';
 }
 
-function thumb(src, tall, video, poster) {
-  if (!src) return '<div class="thumb' + (tall ? ' tall' : '') + '"><div class="empty">No photo yet</div></div>';
+function thumb(source, tall, video, cover) {
+  const src = shownUrl(source);
+  const poster = shownUrl(cover);
+  if (!source) return '<div class="thumb' + (tall ? ' tall' : '') + '"><div class="empty">No photo yet</div></div>';
   if (video) return '<div class="thumb tall"><video src="' + esc(src) + '"' + (poster ? ' poster="' + esc(poster) + '"' : '') + ' muted playsinline preload="metadata" controls></video></div>';
   return '<div class="thumb' + (tall ? ' tall' : '') + '"><img src="' + esc(src) + '" alt=""></div>';
 }
@@ -421,6 +430,7 @@ function render() {
     '<nav class="tabs" role="tablist" aria-label="Parts of the website">' + tabs.map(([id, label]) =>
       '<button type="button" role="tab" data-act="tab" data-tab="' + id + '" aria-selected="' + (id === tab) + '">' + label + '</button>').join('') +
       '<span class="tab-ink" aria-hidden="true"></span></nav></header>' +
+    (demo ? '<div class="notice is-demo"><strong>Demo mode.</strong> Publishing saves your changes in this browser, so the website shows them here. Other people still see the original site.</div>' : '') +
     (problem ? '<div class="notice" role="alert"><strong>Publishing is paused.</strong> The website’s storage can’t be reached right now, so changes can’t go live yet. You can still edit and preview; your edits are kept in this browser.</div>' : '') +
     '<main id="view">' + views[tab]() + '</main>' +
     '<div class="savebar"><div class="savebar-row"><p class="status" role="status" aria-live="polite"></p>' +
@@ -676,6 +686,12 @@ async function send(file, key, quiet) {
     const bar = app.querySelector('[data-progress="' + key + '"]');
     if (bar) bar.value = percent;
   };
+  if (demo) {
+    show(60);
+    const ref = await storeMedia(file);
+    show(100);
+    return ref;
+  }
   if (backend === 'blob') {
     const { upload } = await import('/vendor/blob-upload.js');
     const result = await upload('media/' + stem + '.' + extension, file, {
@@ -734,6 +750,13 @@ async function posterFrom(file) {
 
 // ---------- Saving ----------
 
+// Demo mode: the published copy is kept in this browser, and this browser's view of the site shows it.
+function publishHere() {
+  try { writePublished(state); }
+  catch { throw new Error('This browser is out of space for the demo. Remove a photo or video and try again.'); }
+  return { content: state };
+}
+
 async function save() {
   if (uploading.size) return say('is-error', 'Wait for the upload to finish, then publish.');
   if (invalid.size) return say('is-error', 'One of the prices isn’t a number. Use something like 4.50, or leave it empty.');
@@ -743,12 +766,12 @@ async function save() {
   app.querySelector('[data-act="save"]').classList.add('is-busy');
   say('', 'Publishing…');
   try {
-    const result = await api('save', { content: state });
+    const result = demo ? publishHere() : await api('save', { content: state });
     saved = Object.fromEntries(editable.map((key) => [key, clone(result.content[key])]));
     state = clone(saved);
     clearDraft();
     busy = false;
-    status = { kind: 'is-ok', text: 'Published. Your changes are live. <a href="/" target="_blank" rel="noopener">View website ↗</a>' };
+    status = { kind: 'is-ok', text: (demo ? 'Published in this browser. ' : 'Published. Your changes are live. ') + '<a href="/" target="_blank" rel="noopener">View website ↗</a>' };
     rerenderView();
     const button = app.querySelector('[data-act="save"]');
     button.classList.remove('is-busy');
