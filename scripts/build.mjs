@@ -28,3 +28,19 @@ await Promise.all([
 // Dashboard upload helper, bundled for the browser.
 await build({ entryPoints: ['scripts/blob-entry.js'], bundle: true, format: 'esm', platform: 'browser', minify: true,
   outfile: 'dist/vendor/blob-upload.js', logLevel: 'warning' });
+
+// Every deploy gets fresh file addresses, so browsers never run an old copy of the site or the editor.
+{
+  const { readdir } = await import('node:fs/promises');
+  const version = (process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now())).slice(0, 10);
+  const tag = (path) => path + '?v=' + version;
+  const files = (await readdir('dist')).filter((name) => /\.(html|js)$/.test(name));
+  await Promise.all(files.map(async (name) => {
+    const file = 'dist/' + name;
+    const source = await readFile(file, 'utf8');
+    const next = name.endsWith('.html')
+      ? source.replace(/((?:src|href)=")(\/(?:app|dashboard|presentation)\.js|\/(?:styles|dashboard)\.css)(")/g, (match, start, path, end) => start + tag(path) + end)
+      : source.replace(/(from\s+|import\()(['"])(\.?\/(?:seed|rules|owner|demo-store|app)\.js)\2/g, (match, start, quote, path) => start + quote + tag(path) + quote);
+    if (next !== source) await writeFile(file, next);
+  }));
+}

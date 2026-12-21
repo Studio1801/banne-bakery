@@ -477,7 +477,9 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 }
 
 /* Editor preview: the part of the page being edited. */
-.is-preview .preview-focus { outline: 3px solid #2b6f94; outline-offset: 6px; border-radius: 2px; animation: preview-focus .5s ease-out; scroll-margin: 90px; }
-.is-preview li.preview-focus { outline-offset: 3px; background: #2b6f9414; }
+.is-preview .preview-focus { outline: 5px solid #2b6f94; outline-offset: 8px; border-radius: 4px; box-shadow: 0 0 0 9999px #00000000, inset 0 0 0 9999px #2b6f9412;
+  animation: preview-focus .5s ease-out; scroll-margin: 90px; }
+.is-preview li.preview-focus { outline-offset: 4px; }
 @keyframes preview-focus { from { outline-color: #2b6f9400; outline-offset: 14px; } }
 @media (prefers-reduced-motion: reduce) { .is-preview .preview-focus { animation: none; } }
+.is-preview .split.preview-focus, .is-preview .home-hero.preview-focus, .is-preview .reels.preview-focus { outline-offset: -5px; border-radius: 0; }
