@@ -162,6 +162,7 @@ function setupPreview() {
       if (event.data.type === 'banne-preview-ready') {
         preview.ready = true;
         preview.sent = '';
+        preview.focused = null;
         preview.page = event.data.page;
         sendPreview(true);
         panel.classList.add('is-ready');
@@ -234,6 +235,29 @@ function showPreviewPage(id) {
 function markPreviewPage() {
   preview.panel?.querySelectorAll('[data-preview-page]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.previewPage === preview.page)));
 }
+
+// Clicking into a field points the preview at that part of the page.
+let focusTimer;
+function pathOf(element) {
+  if (!element) return null;
+  if (element.dataset.path) return element.dataset.path;
+  if (element.dataset.price !== undefined) return element.dataset.price;
+  if (element.dataset.hour !== undefined || element.dataset.act === 'day-open') return 'hours';
+  if (element.dataset.special !== undefined || element.dataset.specialTime !== undefined || element.dataset.date !== undefined || element.dataset.act === 'special-add') return 'exceptions';
+  if (element.dataset.act === 'add-item') return 'menu.' + element.dataset.index;
+  if (element.dataset.act === 'add-story') return 'story.sections';
+  return null;
+}
+function focusInPreview(path) {
+  clearTimeout(focusTimer);
+  focusTimer = setTimeout(() => {
+    if (!preview.open || !preview.ready || path === preview.focused) return;
+    preview.focused = path;
+    preview.frame.contentWindow.postMessage({ type: 'banne-preview-focus', path, tab }, location.origin);
+  }, path ? 60 : 250);
+}
+app.addEventListener('focusin', (event) => { const path = pathOf(event.target); if (path) focusInPreview(path); });
+app.addEventListener('focusout', (event) => { if (!app.contains(event.relatedTarget) || !pathOf(event.relatedTarget)) focusInPreview(null); });
 
 // Changes reach the preview a moment after typing stops, so it doesn't redraw on every key.
 function sendPreview(now = false) {

@@ -675,7 +675,7 @@ function wireNavigation() {
       window.scrollTo(0, position);
     };
     // A soft crossfade between pages where the browser supports it.
-    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap);
+    if (!previewing && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap);
     else swap();
   }
 
@@ -820,13 +820,74 @@ function startPreview() {
       content = next;
       applyBusiness();
       redrawInPlace();
+      markFocus(false);
     }
+    if (event.data.type === 'banne-preview-focus') focusPreview(event.data.path, event.data.tab);
     if (event.data.type === 'banne-preview-go' && navigateTo) {
       const address = new URL(event.data.path, location.origin);
       if (!navigateTo(address)) window.scrollTo(0, 0);
     }
   });
   window.parent.postMessage({ type: 'banne-preview-ready', page }, location.origin);
+}
+
+// While a field is being edited, the matching part of the page is scrolled into view and outlined.
+let focusedPath = null;
+let focusedTab = '';
+
+function previewTarget(path, tab) {
+  const [head, first, second, third] = path.split('.');
+  const one = (selector) => () => main.querySelector(selector);
+  const nth = (selector, index) => () => main.querySelectorAll(selector)[Number(index)] || null;
+  if (head === 'title' || head === 'intro') return ['home', one('.hero-card')];
+  if (head === 'photos') return ['home', one('.home-hero'), () => showPhoto(Number(first))];
+  if (head === 'reelsTitle') return ['home', one('.reels-head')];
+  if (head === 'reels') return ['home', first === undefined ? one('.reels') : nth('.reel', first)];
+  if (head === 'split') return ['home', one('.split')];
+  if (head === 'visitTitle') return tab === 'visit' ? ['visit', one('.page-heading')] : ['home', one('.home-visit-lead')];
+  if (head === 'menu') {
+    if (second === 'items' && third !== undefined) return ['menu', () => main.querySelectorAll('#menu-' + first + ' li')[Number(third)] || main.querySelector('#menu-' + first)];
+    return ['menu', first === undefined ? one('.card-columns') : one('#menu-' + first)];
+  }
+  if (head === 'menuNote') return ['menu', one('.card-foot')];
+  if (head === 'story') {
+    if (first === 'topPhoto') return ['story', one('.story-wide')];
+    if (first === 'endPhotos') return ['story', one('.story-pair')];
+    if (first === 'sections') return ['story', second === undefined ? one('.story-page') : nth('.story-page > .story-text, .story-page > .story-split', second)];
+    return ['story', one('.story-head')];
+  }
+  if (head === 'hours') return ['visit', nth('.visit-details > .visit-block', 1)];
+  if (head === 'exceptions') return ['visit', () => main.querySelectorAll('.visit-details > .visit-block')[2] || main.querySelectorAll('.visit-details > .visit-block')[1]];
+  if (head === 'visitIntro') return ['visit', one('.page-heading')];
+  if (head === 'visitPhoto' || head === 'visitCaption') return ['visit', one('.visit-photo')];
+  if (head === 'business') return ['visit', nth('.visit-details > .visit-block', 0)];
+  return null;
+}
+
+function focusPreview(path, tab) {
+  focusedPath = path;
+  focusedTab = tab;
+  if (!path) return markFocus(false);
+  const target = previewTarget(path, tab);
+  if (!target) return markFocus(false);
+  if (target[0] !== page && navigateTo) navigateTo(new URL(publicPath(target[0]), location.origin));
+  target[2]?.();
+  markFocus(true);
+}
+
+const publicPath = (name) => [...publicPaths].find(([, value]) => value === name)?.[0] || '/';
+
+function markFocus(scroll) {
+  document.querySelectorAll('.preview-focus').forEach((element) => element.classList.remove('preview-focus'));
+  const target = focusedPath && previewTarget(focusedPath, focusedTab);
+  if (!target || target[0] !== page) return;
+  const element = target[1]();
+  if (!element) return;
+  element.classList.add('preview-focus');
+  if (scroll) {
+    const tall = element.getBoundingClientRect().height > innerHeight * .7;
+    element.scrollIntoView({ block: tall ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
 }
 
 function redrawInPlace() {
