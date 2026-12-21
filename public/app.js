@@ -264,34 +264,34 @@ function eventsPage() {
   const upcoming = (content.events || []).map((event, index) => ({ ...event, index }))
     .filter((event) => event.date >= today).sort((a, b) => a.date.localeCompare(b.date));
   const photo = content.catering.photo;
+  const row = (name, title, body, id) => '<section class="events-row ' + name + '" aria-labelledby="' + id + '"><h2 id="' + id + '">' + title + '</h2><div>' + body + '</div></section>';
   return '<div class="page-width subpage events-page"><header class="page-heading"><h1>' + esc(content.eventsTitle) + '</h1>' +
     (content.eventsIntro ? '<p>' + esc(content.eventsIntro) + '</p>' : '') + '</header>' +
     (photo ? '<figure class="events-photo">' + image(photo, 'width="1700" height="581"') + '</figure>' : '') +
-    '<div class="events-grid"><section class="events-list" aria-labelledby="events-coming"><h2 id="events-coming">Coming up</h2>' +
-    (upcoming.length ? '<ol>' + upcoming.map((event) => {
+    cateringBlock() +
+    row('events-list', 'Coming up', upcoming.length ? '<ol>' + upcoming.map((event) => {
       const when = [event.time, event.place].filter(Boolean).map(esc).join(', ');
-      return '<li class="event" data-event="' + event.index + '"><time class="event-date" datetime="' + esc(event.date) + '"><span>' + inUtc(event.date, { month: 'short' }) +
-        '</span><strong>' + inUtc(event.date, { day: 'numeric' }) + '</strong><span>' + inUtc(event.date, { weekday: 'short' }) + '</span></time>' +
+      return '<li class="event" data-event="' + event.index + '"><time class="event-date" datetime="' + esc(event.date) + '">' +
+        inUtc(event.date, { weekday: 'short', month: 'short', day: 'numeric' }) + '</time>' +
         '<div class="event-body"><h3>' + esc(event.name) + '</h3>' + (when ? '<p class="event-when">' + when + '</p>' : '') +
         (event.text ? '<p>' + esc(event.text) + '</p>' : '') + (event.link ? '<a href="' + esc(event.link) + '">Details ' + arrow + '</a>' : '') + '</div></li>';
     }).join('') + '</ol>'
-      : '<p class="events-empty">Nothing on the calendar right now. New dates go up here first, and on <a href="' + esc(shop.instagram) + '">Instagram ' + arrow + '</a></p>') +
-    '</section>' + cateringBlock() + '</div></div>';
+      : '<p class="events-empty">Nothing on the calendar right now. New dates go up here and on <a href="' + esc(shop.instagram) + '">Instagram</a>.</p>', 'events-coming') +
+    row('events-check', 'Your order', '<p>Already planned something with us? Enter the code from your order link to see quantities and progress.</p>' +
+      codeForm('', 'catering'), 'events-check') + '</div>';
 }
 
 function cateringBlock() {
   const catering = content.catering;
-  return '<section class="catering" aria-labelledby="catering-title"><h2 id="catering-title">' + esc(catering.title) + '</h2>' +
-    (catering.text ? '<p>' + esc(catering.text) + '</p>' : '') +
-    '<ol class="catering-steps"><li>Call or email us with the date and how many guests.</li>' +
-    '<li>We confirm the quantities and send you a private order page.</li><li>Open that page any time to see where your order is.</li></ol>' +
-    '<div class="catering-actions"><a class="button" href="tel:' + esc(shop.tel) + '">Call ' + esc(shop.phone) + '</a>' +
-    (shop.email ? '<a class="catering-mail" href="mailto:' + esc(shop.email) + '?subject=Catering">Email us ' + arrow + '</a>' : '') + '</div>' +
-    codeForm('Already ordered? Check your order', 'catering') + '</section>';
+  return '<section class="events-row catering" aria-labelledby="catering-title"><h2 id="catering-title">' + esc(catering.title) + '</h2><div>' +
+    (catering.text ? '<p class="catering-lede">' + esc(catering.text) + '</p>' : '') +
+    '<dl class="catering-contact"><div><dt>Call</dt><dd><a href="tel:' + esc(shop.tel) + '">' + esc(shop.phone) + '</a></dd></div>' +
+    (shop.email ? '<div><dt>Email</dt><dd><a href="mailto:' + esc(shop.email) + '?subject=Catering">' + esc(shop.email) + '</a></dd></div>' : '') + '</dl>' +
+    '<p class="catering-after">Once we’ve settled the details, you get a private page that shows your order and where it’s at.</p></div></section>';
 }
 
 function codeForm(label, name, value = '') {
-  return '<form class="code-form" action="' + url('/order-status') + '" method="get" data-code-form><label for="code-' + name + '">' + label + '</label>' +
+  return '<form class="code-form" action="' + url('/order-status') + '" method="get" data-code-form><label for="code-' + name + '"' + (label ? '' : ' class="visually-hidden"') + '>' + (label || 'Order code') + '</label>' +
     '<div class="code-row"><input id="code-' + name + '" name="code" value="' + esc(value) + '" placeholder="Order code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" required>' +
     '<button class="button" type="submit">Check order</button></div></form>';
 }

@@ -169,7 +169,15 @@ export const shop = {
 Object.assign(seed, {
   eventsTitle: 'Events & catering',
   eventsIntro: 'Pastry tables for weddings, bread for a long dinner, and what’s coming up at the bakery.',
-  events: [],
+  // Sample events for the demo. Replace with real dates from the editor.
+  events: [
+    { name: 'Christmas Eve pre-order pickup', date: '2026-12-24', time: '8 am to 2 pm', place: '',
+      text: 'Order loaves and pastries ahead and skip the line on Christmas Eve. Call or stop by to reserve yours.', link: '' },
+    { name: 'Lunar New Year pastries', date: '2027-02-06', time: 'Opening until sold out', place: '',
+      text: 'A small run of seasonal pastries for the New Year weekend, made for that Saturday only.', link: '' },
+    { name: 'Pop-up at the Japantown Farmers Market', date: '2027-03-14', time: '9 am to 1 pm', place: 'Jackson and Taylor Streets',
+      text: 'Sourdough, baguettes and a table of morning pastries, a few blocks from the shop.', link: '' }
+  ],
   catering: {
     title: 'Catering and large orders',
     text: 'Tell us the date, how many guests and what you have in mind. We bake it all here on Jackson Street and plan the quantities with you.',

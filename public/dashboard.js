@@ -455,7 +455,7 @@ Object.assign(views, {
           textField(base + '.link', 'Link for details or tickets', { type: 'url', max: 500, placeholder: 'Optional, starts with https://' }) + '</div>';
       }).join('') +
       (events.length < 30 ? '<button type="button" class="secondary add" data-act="add-event">+ Add an event</button>' : '') + '</section>' +
-      '<section class="panel"><h2>Catering</h2><p class="help">The blue block beside the events. The steps, the call and email buttons and the order check are added for you.</p>' +
+      '<section class="panel"><h2>Catering</h2><p class="help">The first section under the photo. Your phone number and email are added from Business info.</p>' +
       textField('catering.title', 'Heading', { max: 80 }) + textField('catering.text', 'Text', { area: true, rows: 3, max: 600 }) + '</section>';
   },
 
