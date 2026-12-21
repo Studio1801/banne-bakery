@@ -505,19 +505,53 @@ const starRow = (rating) => '<span class="stars" role="img" aria-label="' + rati
 
 function ago(stamp) {
   const minutes = Math.round((Date.now() - Date.parse(stamp)) / 60000);
-  return minutes < 1 ? 'just now' : minutes < 60 ? minutes + ' min ago' : new Date(stamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return minutes + ' min ago';
+  const at = new Date(stamp);
+  return at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : at.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+// Owner replies. This is a demo: replies are kept in this browser and aren't sent to Google.
+const replyKey = 'banne-demo-replies';
+const readReplies = () => { try { return JSON.parse(localStorage.getItem(replyKey) || '{}'); } catch { return {}; } };
+function writeReplies(replies) { try { localStorage.setItem(replyKey, JSON.stringify(replies)); } catch { /* ignore */ } }
+Object.assign(reviewState, { filter: 'all', open: new Set(), drafts: {} });
+
+function reviewCard(review, replies) {
+  const reply = replies[review.id];
+  const open = reviewState.open.has(review.id);
+  const id = 'reply-' + review.id.replace(/[^\w-]/g, '');
+  const form = '<div class="reply-form"><label for="' + id + '" class="visually-hidden">Reply to ' + esc(review.author) + '</label>' +
+    '<textarea id="' + id + '" rows="3" maxlength="4000" data-reply-draft="' + esc(review.id) + '" placeholder="Thank them, answer a question, or say what you’re changing.">' +
+    esc(reviewState.drafts[review.id] ?? reply?.comment ?? '') + '</textarea><div class="media-actions">' +
+    '<button type="button" class="primary" data-act="reply-post" data-review="' + esc(review.id) + '">' + (reply ? 'Save reply' : 'Post reply') + '</button>' +
+    '<button type="button" class="quiet" data-act="reply-cancel" data-review="' + esc(review.id) + '">Cancel</button>' +
+    '<span class="spacer"></span><small class="hint">Shown publicly under their review, signed as the owner.</small></div></div>';
+  const shown = reply && !open ? '<div class="reply"><div class="reply-head"><strong>Your reply</strong><span class="when">' + esc(ago(reply.at)) + '</span></div><p>' + esc(reply.comment) + '</p>' +
+    '<div class="media-actions"><button type="button" class="quiet" data-act="reply-open" data-review="' + esc(review.id) + '">Edit</button>' +
+    '<button type="button" class="quiet danger" data-act="reply-delete" data-review="' + esc(review.id) + '">Delete reply</button></div></div>' : '';
+  return '<article class="review" data-review-card="' + esc(review.id) + '"><header><strong>' + esc(review.author) + '</strong>' + starRow(review.rating) +
+    '<span class="when">' + esc(review.when) + '</span>' + (reviewState.fresh.has(review.time) ? '<span class="pill">New</span>' : '') +
+    (reply ? '' : '<span class="pill is-received">Needs a reply</span>') + '</header>' +
+    (review.text ? '<p>' + esc(review.text) + '</p>' : '<p class="hint">Rating only, no written review.</p>') +
+    (open ? form : shown || '<button type="button" class="secondary reply-start" data-act="reply-open" data-review="' + esc(review.id) + '">Reply</button>') + '</article>';
 }
 
 views.reviews = function reviewsView() {
   const { data, error, loading } = reviewState;
   if (!data && !error && !loading) setTimeout(() => fetchReviews());
-  const intro = '<p class="intro">What people are saying about B’anne on Google. This page only shows reviews; replies are written on Google.</p>';
+  const intro = '<p class="intro">What people are saying about B’anne on Google, and your replies to them.</p>';
   if (!data) return intro + (error ? '<div class="notice" role="alert"><strong>Reviews didn’t load.</strong> ' + esc(error) + '</div>' : '<p class="hint">Checking Google…</p>');
   const live = data.mode === 'live';
   const total = data.count || 0;
+  const replies = readReplies();
+  const list = (data.reviews || []).map((review) => ({ ...review, id: review.id || review.time + review.author }));
+  const waiting = list.filter((review) => !replies[review.id]).length;
+  const shown = reviewState.filter === 'open' ? list.filter((review) => !replies[review.id]) : list;
   return intro +
-    (live ? '' : '<div class="notice is-demo"><strong>Snapshot from ' + esc(new Date(data.takenAt + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })) + '.</strong> ' +
-      'Connect a Google Places API key and this page checks Google every few minutes, with the newest reviews and a dot on the tab when one comes in.</div>') +
+    '<div class="notice is-demo"><strong>Demo.</strong> ' + (live ? '' : 'Reviews are from B’anne’s Google listing on ' +
+      esc(new Date(data.takenAt + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })) + '. ') +
+      'Replies are saved in this browser and aren’t sent to Google yet. Connected to B’anne’s Google Business Profile, they’d post under each review.</div>' +
     (data.warning ? '<div class="notice" role="status">' + esc(data.warning) + '</div>' : '') +
     '<section class="panel review-summary"><div class="score"><strong>' + (data.rating ?? '–') + '</strong><div>' + starRow(data.rating || 0) +
     '<span>' + total + ' review' + (total === 1 ? '' : 's') + ' on Google</span></div></div>' +
@@ -525,15 +559,12 @@ views.reviews = function reviewsView() {
     '<div class="media-actions review-actions"><a class="secondary" href="' + esc(data.mapsUrl) + '" target="_blank" rel="noopener">Open on Google Maps ↗</a>' +
     (data.writeUrl ? '<button type="button" class="secondary" data-act="copy-review-link" data-link="' + esc(data.writeUrl) + '">Copy review link</button>' : '') +
     '<span class="spacer"></span>' + (live ? '<span class="checked">' + (loading ? 'Checking…' : 'Checked ' + ago(data.checkedAt)) + '</span>' +
-      '<button type="button" class="quiet" data-act="reviews-refresh"' + (loading ? ' disabled' : '') + '>Check now</button>' : '') + '</div>' +
-    (data.writeUrl ? '<small class="hint">Send the review link to happy customers. It opens Google’s review box for B’anne straight away.</small>' : '') + '</section>' +
-    (live ? '<section class="panel"><h2>Newest reviews</h2><p class="help">Google shares up to five reviews at a time. <a href="' + esc(data.mapsUrl) + '" target="_blank" rel="noopener">See them all on Google Maps ↗</a></p>' +
-      (data.reviews.length ? data.reviews.map((review) => '<article class="review"><header><strong>' + (review.authorUrl ? '<a href="' + esc(review.authorUrl) + '" target="_blank" rel="noopener">' + esc(review.author) + '</a>' : esc(review.author)) + '</strong>' +
-        starRow(review.rating) + '<span class="when">' + esc(review.when) + '</span>' + (reviewState.fresh.has(review.time) ? '<span class="pill">New</span>' : '') + '</header>' +
-        (review.text ? '<p>' + esc(review.text) + '</p>' : '<p class="hint">Rating only, no written review.</p>') +
-        '<a class="quiet" href="https://business.google.com/reviews" target="_blank" rel="noopener">Reply on Google ↗</a></article>').join('') : '<p class="hint">No reviews yet.</p>') + '</section>'
-      : '<section class="panel"><h2>What people mention</h2><p class="help">The highlights Google picks out from B’anne’s reviews.</p><ul class="highlights">' +
-        data.highlights.map((line) => '<li>“' + esc(line) + '”</li>').join('') + '</ul></section>');
+      '<button type="button" class="quiet" data-act="reviews-refresh"' + (loading ? ' disabled' : '') + '>Check now</button>' : '') + '</div></section>' +
+    '<section class="panel"><div class="item-head"><h2>Newest reviews</h2><div class="steps" role="group" aria-label="Show">' +
+      '<button type="button" data-act="reviews-filter" data-value="all" aria-pressed="' + (reviewState.filter === 'all') + '">All</button>' +
+      '<button type="button" data-act="reviews-filter" data-value="open" aria-pressed="' + (reviewState.filter === 'open') + '">Needs a reply (' + waiting + ')</button></div></div>' +
+    (shown.length ? shown.map((review) => reviewCard(review, replies)).join('') : '<p class="hint">Every review here has a reply. Nice.</p>') +
+    '<p class="help review-more">' + (total > list.length ? 'Showing the newest ' + list.length + ' of ' + total + '. ' : '') + '<a href="' + esc(data.mapsUrl) + '" target="_blank" rel="noopener">See every review on Google Maps ↗</a></p></section>';
 };
 
 const orderSteps = (fulfilment) => [['received', 'Received'], ['confirmed', 'Confirmed'], ['baking', 'Baking'],
@@ -675,6 +706,7 @@ function say(kind, text) { status = { kind, text }; updateBar(); }
 
 app.addEventListener('input', (event) => {
   const target = event.target;
+  if (target.dataset.replyDraft !== undefined) { reviewState.drafts[target.dataset.replyDraft] = target.value; return; }
   if (!state) return;
   if (target.dataset.path && target.dataset.number !== undefined) setAt(target.dataset.path, target.value === '' ? 0 : Math.max(0, Math.round(Number(target.value)) || 0));
   else if (target.dataset.path && target.type !== 'checkbox') setAt(target.dataset.path, target.value);
@@ -835,6 +867,30 @@ app.addEventListener('click', async (event) => {
     return;
   }
   if (act === 'reviews-refresh') return fetchReviews(true);
+  if (act === 'reviews-filter') { reviewState.filter = control.dataset.value; return rerenderView(); }
+  if (act.startsWith('reply-')) {
+    const key = control.dataset.review;
+    const replies = readReplies();
+    if (act === 'reply-open') { reviewState.open.add(key); rerenderView(); app.querySelector('[data-reply-draft="' + CSS.escape(key) + '"]')?.focus(); return; }
+    if (act === 'reply-cancel') { reviewState.open.delete(key); delete reviewState.drafts[key]; return rerenderView(); }
+    if (act === 'reply-delete') {
+      if (!confirm('Delete your reply? It comes off Google too.')) return;
+      delete replies[key]; writeReplies(replies); rerenderView(); return say('', 'Reply deleted.');
+    }
+    if (act === 'reply-post') {
+      const text = (reviewState.drafts[key] ?? replies[key]?.comment ?? '').trim();
+      if (!text) { app.querySelector('[data-reply-draft="' + CSS.escape(key) + '"]')?.focus(); return say('is-error', 'Write a reply first.'); }
+      control.disabled = true;
+      control.classList.add('is-busy');
+      await new Promise((resolve) => setTimeout(resolve, still() ? 0 : 500));
+      replies[key] = { comment: text, at: new Date().toISOString() };
+      writeReplies(replies);
+      reviewState.open.delete(key); delete reviewState.drafts[key];
+      rerenderView();
+      enter(app.querySelector('[data-review-card="' + CSS.escape(key) + '"] .reply'));
+      return say('is-ok', 'Reply posted. In the demo it’s saved in this browser.');
+    }
+  }
   if (act === 'copy-review-link') {
     try { await navigator.clipboard.writeText(control.dataset.link); control.textContent = 'Copied'; setTimeout(() => { if (control.isConnected) control.textContent = 'Copy review link'; }, 1600); }
     catch { say('', 'Copy this link: ' + esc(control.dataset.link)); }

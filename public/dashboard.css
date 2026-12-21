@@ -297,3 +297,18 @@ input[type="email"]:focus, input[type="number"]:focus, select:focus { border-col
 .highlights { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
 .highlights li { font-size: 1.05rem; }
 .tabs button.has-new::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: .35rem; border-radius: 50%; background: #d14b2f; vertical-align: .15em; }
+
+.reply-start { margin-top: .3rem; min-height: 38px; padding: .35rem .9rem; }
+.reply-form { margin-top: .6rem; }
+.reply-form textarea { margin-bottom: .5rem; }
+.reply-form .hint { font-size: .82rem; }
+.reply { margin: .7rem 0 0 1.1rem; padding: .8rem 1rem; background: var(--blue-soft); border-radius: 8px; }
+.reply-head { display: flex; gap: .6rem; align-items: baseline; }
+.reply-head strong { font-size: .92rem; color: var(--blue); }
+.reply p { margin: .35rem 0 .2rem; }
+.reply .quiet { padding-inline: .4rem; }
+.review header .pill.is-received { font-size: .78rem !important; }
+.panel > .item-head { align-items: center; margin-bottom: .6rem; }
+.panel > .item-head .steps button { min-height: 34px; padding: .25rem .75rem; font-size: .88rem; }
+.review-more { margin: 1rem 0 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
