@@ -479,7 +479,7 @@ function updateBar() {
   if (!bar) return;
   const changed = dirty();
   const text = status.text || (problem ? 'Publishing is paused while storage is unavailable. Your edits are kept in this browser.' :
-    changed ? 'Unpublished changes. Check the preview, then publish when ready.' : 'Everything is published and live.');
+    changed ? 'Unpublished changes. Check the preview, then publish when ready.' : demo ? 'No unpublished changes.' : 'Everything is published and live.');
   const kind = status.kind || (changed ? 'is-dirty' : '');
   if (bar.innerHTML !== text) {
     bar.innerHTML = text;
