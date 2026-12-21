@@ -4,7 +4,7 @@ import { readPublished, writePublished, storeMedia, shownUrl, resolveMedia } fro
 const app = document.querySelector('#app');
 const tabs = [['home', 'Home page'], ['videos', 'Videos'], ['menu', 'Menu'], ['story', 'Our story'], ['events', 'Events'], ['orders', 'Catering orders'], ['visit', 'Visit & hours'], ['business', 'Business info']];
 const editable = ['title', 'intro', 'photos', 'visitTitle', 'visitIntro', 'visitPhoto', 'visitCaption', 'hours', 'exceptions',
-  'business', 'reelsTitle', 'reels', 'split', 'menu', 'menuNote', 'story', 'eventsTitle', 'eventsIntro', 'events', 'catering', 'orders'];
+  'business', 'reelsTitle', 'reels', 'split', 'menu', 'menuNote', 'story', 'eventsTitle', 'eventsIntro', 'events', 'catering', 'orders', 'menuUpdated'];
 const dayOrder = [1, 2, 3, 4, 5, 6, 0];
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -943,6 +943,8 @@ async function save() {
   if (order) return say('is-error', 'Every catering order needs a name and a date. Check “' + esc(order.event || 'New order') + '”.');
   const items = state.orders.find((entry) => entry.items.some((item) => !item.name.trim() || !(item.qty >= 1)));
   if (items) return say('is-error', 'An item in “' + esc(items.event) + '” is missing its name or how many. Fill it in or remove it.');
+  // The menu page shows when the menu last changed, so customers know it's current.
+  if (JSON.stringify(state.menu) !== JSON.stringify(saved.menu)) state.menuUpdated = new Date().toISOString();
   busy = true;
   app.querySelector('[data-act="save"]').classList.add('is-busy');
   say('', 'Publishing…');

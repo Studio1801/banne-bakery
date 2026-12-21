@@ -127,6 +127,7 @@ Object.assign(seed, {
   },
   menu: defaultMenu,
   menuNote: 'Prices match our online ordering page and may change.',
+  menuUpdated: '',
   visitIntro: 'Walk in at 224 Jackson Street in Japantown. Bread comes out of the oven through the morning, so the counter looks different at 8:00 am than it does at noon.',
   visitCaption: 'The counter on a Saturday morning.',
   story: {

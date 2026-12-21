@@ -519,6 +519,48 @@ const spiral = (() => {
   return '<svg class="card-spiral" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>';
 })();
 
+// Live menu: open now (sold-out items are coming off as they run out) or closed, with when it opens next.
+function hoursOn(date) {
+  if (Object.hasOwn(content.exceptions, date)) return content.exceptions[date];
+  return content.hours[new Date(date + 'T12:00:00Z').getUTCDay()] || null;
+}
+
+function liveStatus(now = new Date()) {
+  const clock = localClock(now);
+  const today = hoursOn(clock.date);
+  const updated = content.menuUpdated ? '<span class="menu-live-updated">Updated ' + esc(updatedLabel(content.menuUpdated, clock.date)) + '</span>' : '';
+  if (today && clock.time >= today[0] && clock.time < today[1]) {
+    return '<span class="menu-live-dot is-open" aria-hidden="true"></span><span><strong>Live menu</strong>, open until ' + timeLabel(today[1]) + ' today.</span>' + updated;
+  }
+  let next = '';
+  for (let offset = 0; offset < 21 && !next; offset += 1) {
+    const day = new Date(Date.parse(clock.date + 'T12:00:00Z') + offset * 86400000).toISOString().slice(0, 10);
+    const span = hoursOn(day);
+    if (!span || (offset === 0 && clock.time >= span[0])) continue;
+    const when = offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : inUtc(day, offset < 7 ? { weekday: 'long' } : { weekday: 'long', month: 'short', day: 'numeric' });
+    next = ' Opens ' + when + ' at ' + timeLabel(span[0]) + '.';
+  }
+  return '<span class="menu-live-dot" aria-hidden="true"></span><span><strong>Closed now.</strong>' + next + '</span>' + updated;
+}
+
+function updatedLabel(stamp, today) {
+  const at = new Date(stamp);
+  if (Number.isNaN(at.getTime())) return '';
+  const day = localClock(at).date;
+  const time = timeLabel(localClock(at).time);
+  const yesterday = new Date(Date.parse(today + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+  return day === today ? 'today at ' + time : day === yesterday ? 'yesterday at ' + time : inUtc(day, { month: 'short', day: 'numeric' });
+}
+
+// The page is built ahead of time, so the status is worked out again on arrival and every half minute after.
+function refreshLive() {
+  const line = page === 'menu' && main?.querySelector('.menu-live');
+  if (!line) return;
+  const next = liveStatus();
+  if (line.innerHTML !== next) line.innerHTML = next;
+}
+if (browser) setInterval(refreshLive, 30000);
+
 function menuLine(item) {
   const note = item.note;
   return '<li class="line' + (note ? ' has-note' : '') + '" data-item="' + item.row + '"><span class="line-name">' + esc(item.name) + '</span><span class="line-dots" aria-hidden="true"></span>' +
@@ -530,7 +572,8 @@ function menu() {
   // Sold-out items come off the menu for the day; a section with nothing left is hidden too.
   const sections = content.menu.map((section, index) => ({ ...section, anchor: 'menu-' + index,
     items: section.items.map((item, row) => ({ ...item, row })).filter((item) => !item.soldOut) })).filter((section) => section.items.length);
-  return '<div class="menu-page"><div class="menu-card"><header class="card-head"><div><h1>Menu</h1><p>Baked at ' + esc(shop.street.split(',')[0]) + ', Japantown. ' + esc(hoursSummary().replace(' · ', ', ')) + '.</p></div>' +
+  return '<div class="menu-page"><div class="menu-card"><header class="card-head"><div><h1>Menu</h1><p>Baked at ' + esc(shop.street.split(',')[0]) + ', Japantown. ' + esc(hoursSummary().replace(' · ', ', ')) + '.</p>' +
+    '<p class="menu-live" aria-live="polite">' + liveStatus() + '</p></div>' +
     '<img class="card-logo" src="' + asset('/assets/logo.svg') + '" alt="B’anne Japantown" width="215" height="74"></header>' +
     '<nav class="card-jump" aria-label="Menu sections">' + sections.filter((section) => section.jump).map((section) =>
       '<a href="#' + section.anchor + '" data-jump="' + section.anchor.slice(5) + '">' + esc(section.jump) + '</a>').join('') + '</nav>' +
@@ -746,7 +789,7 @@ export function renderStatic(destination) {
 function connectPage() {
   if (page === 'home') { hookHero(); hookReels(); }
   if (page === 'order') hookCheckout();
-  if (page === 'menu') hookMenu();
+  if (page === 'menu') { hookMenu(); refreshLive(); }
   if (page === 'events' || page === 'order-status') hookCodeForms();
   if (page === 'order-status' && contentReady) loadOrder();
 }
