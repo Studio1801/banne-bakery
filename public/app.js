@@ -12,6 +12,9 @@ let params = new URLSearchParams(browser ? location.search : '');
 let page = browser ? (portable ? params.get('page') || 'home' : document.body.dataset.page) : 'home';
 if (!Object.hasOwn(pages, page)) page = '404';
 const draft = browser && params.get('draft') === '1' && page !== 'owner';
+// Inside the editor's preview pane the site shows unpublished content sent by the editor, never the live copy.
+const previewing = browser && !portable && params.get('preview') === '1' && window.parent !== window;
+let navigateTo = null;
 const main = browser ? document.querySelector('#main') : null;
 const arrow = '<span aria-hidden="true">↗</span>';
 let content = seed;
@@ -642,7 +645,7 @@ function routeFor(address) {
   if (portable && address.pathname !== location.pathname) return null;
   const path = address.pathname.replace(/\/$/, '') || '/';
   const destination = portable ? address.searchParams.get('page') || 'home' : publicPaths.get(path);
-  return destination && ['home', 'menu', 'order', 'visit'].includes(destination) &&
+  return destination && ['home', 'menu', 'order', 'visit', 'story'].includes(destination) &&
     (address.searchParams.get('draft') === '1') === draft ? destination : null;
 }
 
@@ -666,6 +669,7 @@ function wireNavigation() {
     if (menuFilter) { filterMenu(); window.scrollTo(0, position); return; }
     const swap = () => {
       drawPage();
+      if (previewing) window.parent.postMessage({ type: 'banne-preview-page', page }, location.origin);
       if (!restore) main.focus({ preventScroll: true });
       window.scrollTo(0, position);
     };
@@ -673,6 +677,16 @@ function wireNavigation() {
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap);
     else swap();
   }
+
+  navigateTo = (address) => {
+    const destination = routeFor(address);
+    if (!destination || routeKey(address) === current) return false;
+    positions.set(entryId, scrollY);
+    entryId = ++nextEntry;
+    history.pushState({ bakeryEntry: entryId }, '', address);
+    go(address, destination, 0, false);
+    return true;
+  };
 
   document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -776,8 +790,51 @@ function start() {
     if (button.dataset.quantity) updateCart(...button.dataset.quantity.split(':'), button);
     if (button.dataset.remove) updateCart(button.dataset.remove, 'clear', button);
   });
+  if (previewing) return startPreview();
   window.addEventListener('pageshow', (event) => { if (event.persisted) refreshContent(); });
   refreshContent();
+}
+
+// Preview pane: the editor sends its unpublished content; the page redraws in place and keeps its scroll position.
+function startPreview() {
+  document.documentElement.classList.add('is-preview');
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const address = new URL(link.href);
+    if (address.origin !== location.origin) link.target = '_blank';
+    else if (!routeFor(address) && !address.hash) event.preventDefault();
+  }, true);
+  window.addEventListener('message', (event) => {
+    if (event.origin !== location.origin || event.source !== window.parent || !event.data) return;
+    if (event.data.type === 'banne-preview-content') {
+      const next = { ...seed, ...event.data.content };
+      if (stable(next) === stable(content)) return;
+      content = next;
+      applyBusiness();
+      redrawInPlace();
+    }
+    if (event.data.type === 'banne-preview-go' && navigateTo) {
+      const address = new URL(event.data.path, location.origin);
+      if (!navigateTo(address)) window.scrollTo(0, 0);
+    }
+  });
+  window.parent.postMessage({ type: 'banne-preview-ready', page }, location.origin);
+}
+
+function redrawInPlace() {
+  const position = scrollY;
+  // Keep the Google Map loaded across redraws where the browser can move it without reloading.
+  const map = main.querySelector('.home-map iframe');
+  const keep = map && typeof document.body.moveBefore === 'function' ? map : null;
+  if (keep) { keep.hidden = true; document.body.moveBefore(keep, null); }
+  drawPage();
+  if (keep) {
+    const fresh = main.querySelector('.home-map iframe');
+    if (fresh && fresh.getAttribute('src') === keep.getAttribute('src')) { fresh.parentNode.moveBefore(keep, fresh); fresh.remove(); keep.hidden = false; }
+    else keep.remove();
+  }
+  window.scrollTo(0, position);
 }
 
 if (browser) start();

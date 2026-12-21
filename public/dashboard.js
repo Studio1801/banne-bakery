@@ -80,7 +80,163 @@ async function load() {
   backend = result.backend;
   saved = Object.fromEntries(editable.map((key) => [key, clone(result.content[key])]));
   state = clone(saved);
+  restoreDraft();
   render();
+  setupPreview();
+}
+
+// ---------- Unpublished work is kept in this browser until it's published or discarded ----------
+
+const draftKey = 'banne-editor-draft';
+let draftTimer;
+
+function restoreDraft() {
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch { stored = null; }
+  if (!stored?.state || JSON.stringify(stored.state) === JSON.stringify(saved)) return;
+  const when = new Date(stored.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const sameBase = stored.base === JSON.stringify(saved);
+  if (!sameBase && !confirm('You have unpublished changes from ' + when + ', but the website was changed since then. Bring your changes back anyway?')) {
+    clearDraft();
+    return;
+  }
+  state = { ...clone(saved), ...stored.state };
+  status = { kind: 'is-dirty', text: 'Your unpublished changes from ' + esc(when) + ' are back. Check the preview, then publish when ready.' };
+}
+
+function keepDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    try {
+      if (dirty()) localStorage.setItem(draftKey, JSON.stringify({ state, base: JSON.stringify(saved), at: Date.now() }));
+      else localStorage.removeItem(draftKey);
+    } catch { /* storage unavailable: changes stay in this tab only */ }
+  }, 400);
+}
+
+function clearDraft() { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } }
+
+// ---------- Preview: the real website, showing unpublished changes ----------
+
+const previewPages = [['home', 'Home', '/'], ['menu', 'Menu', '/menu'], ['story', 'Our story', '/story'], ['visit', 'Visit', '/visit']];
+const pageForTab = { home: 'home', videos: 'home', menu: 'menu', story: 'story', visit: 'visit', business: 'visit' };
+const preview = { panel: null, frame: null, ready: false, page: 'home', device: 'desktop', open: false, timer: null, sent: '' };
+const wide = () => matchMedia('(min-width: 1180px)').matches;
+
+function setupPreview() {
+  if (!preview.panel) {
+    const panel = document.createElement('aside');
+    panel.className = 'preview';
+    panel.setAttribute('aria-label', 'Preview of your website');
+    panel.hidden = true;
+    panel.innerHTML = '<div class="preview-head"><div class="preview-title"><strong>Preview</strong><span>Only you see this until you publish.</span></div>' +
+      '<div class="preview-pages" role="group" aria-label="Page">' + previewPages.map(([id, label]) =>
+        '<button type="button" data-preview-page="' + id + '" aria-pressed="false">' + label + '</button>').join('') + '</div>' +
+      '<div class="preview-devices" role="group" aria-label="Screen size"><button type="button" data-device="desktop" aria-pressed="true">Computer</button>' +
+      '<button type="button" data-device="phone" aria-pressed="false">Phone</button></div>' +
+      '<button type="button" class="quiet preview-close" data-preview-close>Close preview</button></div>' +
+      '<div class="preview-stage"><div class="preview-frame"><iframe title="Website preview with your unpublished changes"></iframe></div>' +
+      '<p class="preview-loading">Loading preview…</p></div>';
+    document.body.append(panel);
+    preview.panel = panel;
+    preview.frame = panel.querySelector('iframe');
+    panel.addEventListener('click', (event) => {
+      const pageButton = event.target.closest('[data-preview-page]');
+      const deviceButton = event.target.closest('[data-device]');
+      if (pageButton) showPreviewPage(pageButton.dataset.previewPage);
+      if (deviceButton) { preview.device = deviceButton.dataset.device; fitPreview(); }
+      if (event.target.closest('[data-preview-close]')) togglePreview(false);
+    });
+    new ResizeObserver(fitPreview).observe(panel.querySelector('.preview-stage'));
+    addEventListener('message', (event) => {
+      if (event.origin !== location.origin || event.source !== preview.frame.contentWindow || !event.data) return;
+      if (event.data.type === 'banne-preview-ready') {
+        preview.ready = true;
+        preview.sent = '';
+        preview.page = event.data.page;
+        sendPreview(true);
+        panel.classList.add('is-ready');
+        markPreviewPage();
+        if (preview.wanted && preview.wanted !== preview.page) showPreviewPage(preview.wanted);
+      }
+      if (event.data.type === 'banne-preview-page') { preview.page = event.data.page; markPreviewPage(); }
+    });
+    addEventListener('resize', () => { if (preview.open) layoutPreview(); });
+  }
+  let remembered = null;
+  try { remembered = localStorage.getItem('banne-preview-open'); } catch { remembered = null; }
+  togglePreview(wide() && remembered !== '0', true);
+}
+
+function togglePreview(show = !preview.open, quiet = false) {
+  preview.open = show;
+  if (!quiet) { try { localStorage.setItem('banne-preview-open', show ? '1' : '0'); } catch { /* ignore */ } }
+  preview.panel.hidden = !show;
+  if (show) {
+    if (!preview.frame.getAttribute('src')) {
+      preview.device = wide() ? 'desktop' : 'phone';
+      preview.wanted = pageForTab[tab];
+      const path = previewPages.find(([id]) => id === preview.wanted)[2];
+      preview.frame.src = path + '?preview=1';
+    } else showPreviewPage(pageForTab[tab]);
+    if (!still()) { preview.panel.classList.remove('is-opening'); void preview.panel.offsetWidth; preview.panel.classList.add('is-opening'); }
+  }
+  layoutPreview();
+  const button = app.querySelector('[data-act="preview"]');
+  if (button) { button.setAttribute('aria-pressed', String(show)); button.textContent = show ? 'Hide preview' : 'Preview'; }
+}
+
+function layoutPreview() {
+  document.body.classList.toggle('preview-docked', preview.open && wide());
+  document.body.classList.toggle('preview-full', preview.open && !wide());
+  moveInk(false);
+  fitPreview();
+}
+
+// The site is drawn at real size (1280 px wide on a computer, 390 px on a phone) and scaled to fit the panel.
+function fitPreview() {
+  if (!preview.open) return;
+  const stage = preview.panel.querySelector('.preview-stage');
+  const box = preview.panel.querySelector('.preview-frame');
+  const room = stage.getBoundingClientRect();
+  const phone = preview.device === 'phone';
+  const width = phone ? 390 : 1280;
+  const height = phone ? 844 : Math.max(600, room.height);
+  const scale = Math.min(1, (room.width - (phone ? 32 : 0)) / width, phone ? (room.height - 32) / height : 1);
+  const tall = phone ? height : room.height / scale;
+  box.classList.toggle('is-phone', phone);
+  box.style.width = width * scale + 'px';
+  box.style.height = tall * scale + 'px';
+  preview.frame.style.width = width + 'px';
+  preview.frame.style.height = tall + 'px';
+  preview.frame.style.transform = 'scale(' + scale + ')';
+  preview.panel.querySelectorAll('[data-device]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.device === preview.device)));
+}
+
+function showPreviewPage(id) {
+  preview.wanted = id;
+  if (!preview.ready) return;
+  const path = previewPages.find(([page]) => page === id)[2];
+  preview.frame.contentWindow.postMessage({ type: 'banne-preview-go', path }, location.origin);
+  preview.page = id;
+  markPreviewPage();
+}
+
+function markPreviewPage() {
+  preview.panel?.querySelectorAll('[data-preview-page]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.previewPage === preview.page)));
+}
+
+// Changes reach the preview a moment after typing stops, so it doesn't redraw on every key.
+function sendPreview(now = false) {
+  if (!preview.frame || !preview.ready) return;
+  clearTimeout(preview.timer);
+  const push = () => {
+    const payload = JSON.stringify(state);
+    if (payload === preview.sent) return;
+    preview.sent = payload;
+    preview.frame.contentWindow.postMessage({ type: 'banne-preview-content', content: state }, location.origin);
+  };
+  if (now) push(); else preview.timer = setTimeout(push, 350);
 }
 
 // ---------- Field builders ----------
@@ -131,7 +287,7 @@ function photoField(path, label, options = {}) {
 const views = {
   home() {
     const photos = state.photos;
-    return '<p class="intro">The first page people see. Changes go live when you press Save.</p>' +
+    return '<p class="intro">The first page people see. Changes show in the preview right away and go live when you press Publish.</p>' +
       '<section class="panel"><h2>Top of the page</h2><p class="help">The white card over the photos.</p>' +
       textField('title', 'Headline', { area: true, rows: 2, max: 80, hint: 'Press Enter to start a new line. Two short lines look best.' }) +
       textField('intro', 'Line under the headline', { max: 200 }) + '</section>' +
@@ -265,7 +421,9 @@ function render() {
       '<span class="tab-ink" aria-hidden="true"></span></nav></header>' +
     '<main id="view">' + views[tab]() + '</main>' +
     '<div class="savebar"><div class="savebar-row"><p class="status" role="status" aria-live="polite"></p>' +
-    '<button type="button" class="quiet" data-act="undo">Undo changes</button><button type="button" class="primary" data-act="save">Save changes</button></div></div>' +
+    '<button type="button" class="quiet" data-act="undo">Discard changes</button>' +
+    '<button type="button" class="secondary" data-act="preview" aria-pressed="' + preview.open + '">' + (preview.open ? 'Hide preview' : 'Preview') + '</button>' +
+    '<button type="button" class="primary" data-act="save">Publish changes</button></div></div>' +
     '<input type="file" id="picker" hidden>';
   updateBar();
   moveInk(false);
@@ -307,7 +465,7 @@ function updateBar() {
   const bar = app.querySelector('.status');
   if (!bar) return;
   const changed = dirty();
-  const text = status.text || (changed ? 'You have unsaved changes.' : 'All changes are saved and live.');
+  const text = status.text || (changed ? 'Unpublished changes. Check the preview, then publish when ready.' : 'Everything is published and live.');
   const kind = status.kind || (changed ? 'is-dirty' : '');
   if (bar.innerHTML !== text) {
     bar.innerHTML = text;
@@ -316,6 +474,8 @@ function updateBar() {
   } else bar.className = 'status ' + kind + (bar.classList.contains('is-fresh') ? ' is-fresh' : '');
   app.querySelector('[data-act="save"]').disabled = busy || !changed;
   app.querySelector('[data-act="undo"]').hidden = !changed || busy;
+  sendPreview();
+  keepDraft();
 }
 
 function say(kind, text) { status = { kind, text }; updateBar(); }
@@ -378,15 +538,17 @@ app.addEventListener('click', async (event) => {
     scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
     enter(view);
     updateBar();
+    if (preview.open) showPreviewPage(pageForTab[tab]);
     return;
   }
+  if (act === 'preview') return togglePreview();
   if (act === 'save') return save();
   if (act === 'undo') {
-    if (!confirm('Undo all changes since you last saved?')) return;
-    state = clone(saved); invalid.clear(); render(); return;
+    if (!confirm('Throw away all unpublished changes? The website stays as it is now.')) return;
+    state = clone(saved); invalid.clear(); clearDraft(); render(); return;
   }
   if (act === 'signout') {
-    if (dirty() && !confirm('You have unsaved changes. Sign out anyway?')) return;
+    if (dirty() && !confirm('You have unpublished changes. They stay saved in this browser. Sign out anyway?')) return;
     await api('logout', {}).catch(() => {});
     saved = state = null;
     return signinScreen();
@@ -454,7 +616,8 @@ function swapOpen(a, b) {
   if (hadB) openSections.add(a);
 }
 
-addEventListener('beforeunload', (event) => { if (dirty() || uploading.size) { event.preventDefault(); event.returnValue = ''; } });
+// Unpublished edits are kept in this browser, so only an upload in progress needs a warning before leaving.
+addEventListener('beforeunload', (event) => { if (uploading.size) { event.preventDefault(); event.returnValue = ''; } });
 
 // ---------- Uploads ----------
 
@@ -491,7 +654,7 @@ async function receive(file, kind, path, append) {
     }
     uploading.delete(key);
     rerenderView();
-    say('is-dirty', 'Uploaded. Press Save changes to put it on the website.');
+    say('is-dirty', 'Uploaded and showing in the preview. Press Publish changes to put it on the website.');
   } catch (error) {
     uploading.delete(key);
     rerenderView();
@@ -568,29 +731,30 @@ async function posterFrom(file) {
 // ---------- Saving ----------
 
 async function save() {
-  if (uploading.size) return say('is-error', 'Wait for the upload to finish, then save.');
+  if (uploading.size) return say('is-error', 'Wait for the upload to finish, then publish.');
   if (invalid.size) return say('is-error', 'One of the prices isn’t a number. Use something like 4.50, or leave it empty.');
   const missing = state.menu.flatMap((section) => section.items).some((item) => !item.name.trim());
   if (missing) return say('is-error', 'A menu item has no name. Add one or remove the item.');
   busy = true;
   app.querySelector('[data-act="save"]').classList.add('is-busy');
-  say('', 'Saving…');
+  say('', 'Publishing…');
   try {
     const result = await api('save', { content: state });
     saved = Object.fromEntries(editable.map((key) => [key, clone(result.content[key])]));
     state = clone(saved);
+    clearDraft();
     busy = false;
-    status = { kind: 'is-ok', text: 'Saved. Your changes are live. <a href="/" target="_blank" rel="noopener">View website ↗</a>' };
+    status = { kind: 'is-ok', text: 'Published. Your changes are live. <a href="/" target="_blank" rel="noopener">View website ↗</a>' };
     rerenderView();
     const button = app.querySelector('[data-act="save"]');
     button.classList.remove('is-busy');
     button.classList.add('is-done');
-    button.textContent = 'Saved';
-    setTimeout(() => { button.classList.remove('is-done'); button.textContent = 'Save changes'; }, 1800);
+    button.textContent = 'Published';
+    setTimeout(() => { button.classList.remove('is-done'); button.textContent = 'Publish changes'; }, 1800);
   } catch (error) {
     busy = false;
     app.querySelector('[data-act="save"]')?.classList.remove('is-busy');
-    if (error.status === 401) return signinScreen('You were signed out. Sign in again, then save.');
+    if (error.status === 401) return signinScreen('You were signed out. Sign in again, then publish. Your changes are kept.');
     say('is-error', esc(error.message));
   }
 }
