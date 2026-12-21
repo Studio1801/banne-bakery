@@ -357,7 +357,7 @@ const views = {
 
   menu() {
     const sections = state.menu;
-    return '<p class="intro">Your menu page. Open a section to change names, prices and descriptions, or mark something sold out for the day.</p>' +
+    return '<p class="intro">Your menu page. Open a section to change names, prices and descriptions. Tick Sold out and the item comes off the menu until you untick it.</p>' +
       sections.map((section, index) => '<details class="section-card"' + (openSections.has(index) ? ' open' : '') + ' data-section="' + index + '">' +
         '<summary><strong>' + esc(section.title || 'Untitled section') + '</strong><span>' + section.items.length + ' item' + (section.items.length === 1 ? '' : 's') +
         (section.items.some((item) => item.soldOut) ? ' · some sold out' : '') + '</span></summary><div class="section-body">' +
@@ -525,7 +525,7 @@ function menuRow(section, row, count) {
     '<input type="text" class="note" aria-label="Description for ' + esc(item.name) + '" placeholder="Description (optional)" maxlength="300" data-path="' + base + '.note" value="' + esc(item.note) + '"></div>' +
     '<div class="price"><input type="text" inputmode="decimal" aria-label="Price for ' + esc(item.name) + '" placeholder="Ask" data-price="' + base + '" value="' + price + '"' +
     (invalid.has(base) ? ' class="is-invalid"' : '') + '></div>' +
-    '<label class="check"><input type="checkbox" data-act="sold" data-path="' + base + '.soldOut"' + (item.soldOut ? ' checked' : '') + '> Sold out</label>' +
+    '<label class="check"><input type="checkbox" data-act="sold" data-path="' + base + '.soldOut"' + (item.soldOut ? ' checked' : '') + ' title="Hides this item from the menu until you untick it"> Sold out</label>' +
     listTools('menu.' + section + '.items', row, count, item.name || 'item').replace('↑ Up', '↑').replace('↓ Down', '↓') + '</div>';
 }
 

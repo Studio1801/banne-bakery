@@ -521,13 +521,15 @@ const spiral = (() => {
 
 function menuLine(item) {
   const note = item.note;
-  return '<li class="line' + (item.soldOut ? ' is-sold' : '') + (note ? ' has-note' : '') + '"><span class="line-name">' + esc(item.name) + '</span><span class="line-dots" aria-hidden="true"></span>' +
-    '<span class="line-price">' + (item.soldOut ? 'Sold out' : item.cents === null ? 'Ask' : money(item.cents)) + '</span>' +
+  return '<li class="line' + (note ? ' has-note' : '') + '" data-item="' + item.row + '"><span class="line-name">' + esc(item.name) + '</span><span class="line-dots" aria-hidden="true"></span>' +
+    '<span class="line-price">' + (item.cents === null ? 'Ask' : money(item.cents)) + '</span>' +
     (note ? '<span class="line-note">' + esc(note) + '</span>' : '') + '</li>';
 }
 
 function menu() {
-  const sections = content.menu.map((section, index) => ({ ...section, anchor: 'menu-' + index })).filter((section) => section.items.length);
+  // Sold-out items come off the menu for the day; a section with nothing left is hidden too.
+  const sections = content.menu.map((section, index) => ({ ...section, anchor: 'menu-' + index,
+    items: section.items.map((item, row) => ({ ...item, row })).filter((item) => !item.soldOut) })).filter((section) => section.items.length);
   return '<div class="menu-page"><div class="menu-card"><header class="card-head"><div><h1>Menu</h1><p>Baked at ' + esc(shop.street.split(',')[0]) + ', Japantown. ' + esc(hoursSummary().replace(' · ', ', ')) + '.</p></div>' +
     '<img class="card-logo" src="' + asset('/assets/logo.svg') + '" alt="B’anne Japantown" width="215" height="74"></header>' +
     '<nav class="card-jump" aria-label="Menu sections">' + sections.filter((section) => section.jump).map((section) =>
@@ -967,8 +969,10 @@ function previewTarget(path, tab) {
   if (head === 'split') return ['home', one('.split')];
   if (head === 'visitTitle') return tab === 'visit' ? ['visit', one('.page-heading')] : ['home', one('.home-visit-lead')];
   if (head === 'menu') {
-    if (second === 'items' && third !== undefined) return ['menu', () => main.querySelectorAll('#menu-' + first + ' li')[Number(third)] || main.querySelector('#menu-' + first)];
-    return ['menu', first === undefined ? one('.card-columns') : one('#menu-' + first)];
+    // A sold-out item isn't on the page, so its section is outlined instead.
+    const section = () => main.querySelector('#menu-' + Number(first)) || main.querySelector('.card-columns');
+    if (second === 'items' && third !== undefined) return ['menu', () => main.querySelector('#menu-' + Number(first) + ' [data-item="' + Number(third) + '"]') || section()];
+    return ['menu', first === undefined ? one('.card-columns') : section];
   }
   if (head === 'menuNote') return ['menu', one('.card-foot')];
   if (head === 'story') {

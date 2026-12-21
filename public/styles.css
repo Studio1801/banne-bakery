@@ -369,8 +369,6 @@ form > label, .owner-fields label { margin-bottom: .8rem; }
 .line-price { font-weight: 700; font-variant-numeric: tabular-nums; }
 .line-note { grid-column: 1 / -1; max-width: 40ch; font-size: .86rem; line-height: 1.45; opacity: .78; padding-bottom: .35rem; }
 .line.has-note { padding-top: .45rem; }
-.line.is-sold .line-name { text-decoration: line-through; opacity: .6; }
-.line.is-sold .line-price { font-weight: 500; font-size: .85rem; }
 .card-foot { position: relative; z-index: 1; display: grid; gap: 1rem; padding-top: 1.6rem; border-top: 1.5px solid var(--ink-blue); }
 .card-foot p { max-width: 60ch; font-size: .88rem; opacity: .85; }
 .card-foot .button { background: var(--brick); border-color: var(--brick); color: var(--white); }
