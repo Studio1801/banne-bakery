@@ -129,7 +129,10 @@ async function orderRequest(request) {
 }
 
 async function editorRoute(action, request) {
-  if (action === 'site') return json({ content: await site.loadSite(), backend: site.backend });
+  if (action === 'site') {
+    const content = await site.loadSite({ fresh: true });
+    return json({ content, backend: site.backend, problem: site.storageProblem });
+  }
   if (action === 'save') {
     const input = await body(request, 600000);
     return json({ content: await site.saveSite(input.content) });
@@ -215,7 +218,11 @@ export default {
       (request.headers.has('origin') && request.headers.get('origin') !== url.origin))) return fault('Open the bakery site directly and try again.', 403);
     try {
       if (action === 'content') {
-        if (site.backend) return json({ content: await site.loadSite(), mode, draft: false });
+        if (site.backend) {
+          const content = await site.loadSite();
+          // Shared caches keep this for a minute, so storage is read rarely however busy the site gets.
+          return json({ content, mode, draft: false }, 200, site.storageProblem ? {} : { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=600' });
+        }
         const { value } = await siteState();
         const draft = url.searchParams.get('draft') === '1';
         if (draft && !signedIn(request)) return fault('Sign in to preview this draft.', 401);

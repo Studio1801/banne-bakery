@@ -8,6 +8,7 @@ const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 let backend = null;
 let open = false;
+let problem = '';
 let saved = null;
 let state = null;
 let tab = new URLSearchParams(location.search).get('tab') || 'home';
@@ -78,6 +79,7 @@ function signinScreen(message = '') {
 async function load() {
   const result = await api('site');
   backend = result.backend;
+  problem = result.problem || '';
   saved = Object.fromEntries(editable.map((key) => [key, clone(result.content[key])]));
   state = clone(saved);
   restoreDraft();
@@ -419,6 +421,7 @@ function render() {
     '<nav class="tabs" role="tablist" aria-label="Parts of the website">' + tabs.map(([id, label]) =>
       '<button type="button" role="tab" data-act="tab" data-tab="' + id + '" aria-selected="' + (id === tab) + '">' + label + '</button>').join('') +
       '<span class="tab-ink" aria-hidden="true"></span></nav></header>' +
+    (problem ? '<div class="notice" role="alert"><strong>Publishing is paused.</strong> The website’s storage can’t be reached right now, so changes can’t go live yet. You can still edit and preview; your edits are kept in this browser.</div>' : '') +
     '<main id="view">' + views[tab]() + '</main>' +
     '<div class="savebar"><div class="savebar-row"><p class="status" role="status" aria-live="polite"></p>' +
     '<button type="button" class="quiet" data-act="undo">Discard changes</button>' +
@@ -465,14 +468,15 @@ function updateBar() {
   const bar = app.querySelector('.status');
   if (!bar) return;
   const changed = dirty();
-  const text = status.text || (changed ? 'Unpublished changes. Check the preview, then publish when ready.' : 'Everything is published and live.');
+  const text = status.text || (problem ? 'Publishing is paused while storage is unavailable. Your edits are kept in this browser.' :
+    changed ? 'Unpublished changes. Check the preview, then publish when ready.' : 'Everything is published and live.');
   const kind = status.kind || (changed ? 'is-dirty' : '');
   if (bar.innerHTML !== text) {
     bar.innerHTML = text;
     if (!still()) { bar.classList.remove('is-fresh'); void bar.offsetWidth; }
     bar.className = 'status ' + kind + (still() ? '' : ' is-fresh');
   } else bar.className = 'status ' + kind + (bar.classList.contains('is-fresh') ? ' is-fresh' : '');
-  app.querySelector('[data-act="save"]').disabled = busy || !changed;
+  app.querySelector('[data-act="save"]').disabled = busy || !changed || Boolean(problem);
   app.querySelector('[data-act="undo"]').hidden = !changed || busy;
   sendPreview();
   keepDraft();
